@@ -9,4 +9,4 @@ COPY . .
 
 EXPOSE 5000
 
-CMD ["/bin/bash"]
+CMD ["node", "src/server.js"]
