@@ -2,11 +2,11 @@ FROM node:latest
 
 WORKDIR /server
 
-COPY package*.json .
+COPY package*.json ./
 RUN npm install
 
 COPY . .
 
 EXPOSE 5000
 
-CMD ["/bin/bash"]
+CMD ["npm", "run", "dev"]

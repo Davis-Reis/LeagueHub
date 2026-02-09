@@ -3,8 +3,7 @@ services:
     build: ./backend
     container_name: backend
     ports:
-      - "5000:5000"
+      - "3000:5000"
     volumes:
       - ./backend:/server
-    stdin_open: true
-    tty: true
+      - /server/node_modules
