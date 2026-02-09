@@ -8,10 +8,6 @@ app.get("/", (req, res) => {
   res.send("Hello");
 });
 
-app.get("/test", (req, res) => {
-  res.send("Beans");
-});
-
 app.listen(PORT, HOST, () => {
   console.log(`Server listening on port: ${PORT}`);
 });
