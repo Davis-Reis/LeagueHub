@@ -1,8 +1,29 @@
+// modules
 const express = require("express");
+const dotenv = require("dotenv");
+const mongoose = require("mongoose");
+const authRouter = require("../routes/auth.route");
 
+// server constants
 const app = express();
 const PORT = process.env.PORT || 5000;
 const HOST = "0.0.0.0";
+
+app.use(express.json());
+dotenv.config();
+
+// routes
+app.use("/api/auth", authRouter);
+
+connectDB = async () => {
+  try {
+    await mongoose.connect(process.env.MONGO_URI);
+    console.log("MongoDB connected");
+  } catch (error) {
+    console.error("Error connecting to MongoDB:", error);
+    process.exit(1);
+  }
+};
 
 app.get("/", (req, res) => {
   res.send("Hello");
@@ -12,6 +33,12 @@ app.get("/test", (req, res) => {
   res.send("Beans");
 });
 
-app.listen(PORT, HOST, () => {
-  console.log(`Server listening on ${HOST}:${PORT}`);
-});
+connectDB()
+  .then(() => {
+    app.listen(PORT, HOST, () => {
+      console.log(`Server listening on ${HOST}:${PORT}`);
+    });
+  })
+  .catch((error) => {
+    console.error("Error couldn't connect to server:", error);
+  });
