@@ -1,6 +1,10 @@
 const User = require("../models/User");
 const bcrypt = require("bcrypt");
+const jwt = require("jsonwebtoken")
+const dotenv = require("dotenv");
 
+
+dotenv.config();
 const signup = async (req, res) => {
   const { firstName, lastName, email, password } = req.body;
 
@@ -14,7 +18,11 @@ const signup = async (req, res) => {
 
   try {
     await newUser.save();
-    return res.status(201).json({ message: "User was created!" });
+    const token = jwt.sign({ userId: newUser._id }, 
+                            process.env.JWT_SECRET,
+                            { expiresIn: "7d" }
+                          );
+    return res.status(201).json({ message: "User was created!" }, token);
   } catch (error) {
     return res.status(500).json({
       message: "Server error! Please try again.",
