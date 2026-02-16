@@ -1,13 +1,15 @@
 const User = require("../models/User");
+const bcrypt = require("bcrypt");
 
 const signup = async (req, res) => {
   const { firstName, lastName, email, password } = req.body;
 
+  const encryptedPass = await bcrypt.hash(password, 10)
   const newUser = new User({
     firstName,
     lastName,
     email,
-    password,
+    password:encryptedPass,
   });
 
   try {
