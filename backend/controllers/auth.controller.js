@@ -6,13 +6,14 @@ const dotenv = require("dotenv");
 
 dotenv.config();
 const signup = async (req, res) => {
-  const { firstName, lastName, email, password } = req.body;
+  const { firstName, lastName, email, role, password } = req.body;
 
   const encryptedPass = await bcrypt.hash(password, 10)
   const newUser = new User({
     firstName,
     lastName,
     email,
+    role,
     password:encryptedPass,
   });
 
