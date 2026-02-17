@@ -1,20 +1,29 @@
 const bcryptjs = require("bcryptjs");
+const jwt = require("jsonwebtoken");
+const dotenv = require("dotenv");
 const User = require("../models/User");
 const { generateTokenAndSetCookie } = require("../utils/token");
 
-const signup = async (req, res) => {
-  const { firstName, lastName, email, password } = req.body;
+dotenv.config();
 
+const signup = async (req, res) => {
+  const { firstName, lastName, email, role, password } = req.body;
+
+  const encryptedPass = await bcrypt.hash(password, 10);
   const newUser = new User({
     firstName,
     lastName,
     email,
-    password,
+    role,
+    password: encryptedPass,
   });
 
   try {
     await newUser.save();
-    return res.status(201).json({ message: "User was created!" });
+    const token = jwt.sign({ userId: newUser._id }, process.env.JWT_SECRET, {
+      expiresIn: "7d",
+    });
+    return res.status(201).json({ message: "User was created!" }, token);
   } catch (error) {
     return res.status(500).json({
       message: "Server error! Please try again.",
