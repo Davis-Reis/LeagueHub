@@ -25,7 +25,7 @@ const userSchema = new mongoose.Schema(
     phone: { type: String, trim: true },
     avatarUrl: { type: String, trim: true },
 
-    lastLogin: { type: Date, default: Date.now },
+    lastLogin: { type: Date },
 
     isVerified: { type: Boolean, default: false },
 
