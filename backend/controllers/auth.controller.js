@@ -2,6 +2,7 @@ const bcryptjs = require("bcryptjs");
 const dotenv = require("dotenv");
 const User = require("../models/User");
 const { generateTokenAndSetCookie } = require("../utils/token");
+const { sendVerificationEmail } = require("../utils/emails");
 
 dotenv.config();
 
@@ -43,6 +44,8 @@ const signup = async (req, res) => {
     await newUser.save();
 
     // generateTokenAndSetCookie(res, newUser._id);
+
+    await sendVerificationEmail(newUser.email, verificationToken);
 
     // remove sensitive fields
     const userObj = newUser.toObject();
