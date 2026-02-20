@@ -2,6 +2,7 @@
 const express = require("express");
 const dotenv = require("dotenv");
 const mongoose = require("mongoose");
+const cookieParser = require("cookie-parser");
 const authRouter = require("../routes/auth.route");
 
 // server constants
@@ -10,6 +11,7 @@ const PORT = process.env.PORT || 5000;
 const HOST = "0.0.0.0";
 
 app.use(express.json());
+app.use(cookieParser());
 dotenv.config();
 
 // routes

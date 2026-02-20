@@ -166,9 +166,11 @@ const login = async (req, res) => {
       user: userObj,
     });
   } catch (error) {
-    return res
-      .status(500)
-      .json({ success: false, message: "Server error", error: error.message });
+    return res.status(500).json({
+      success: false,
+      message: "Server error! Please try again.",
+      error: error.message,
+    });
   }
 };
 
@@ -177,4 +179,26 @@ const logout = async (req, res) => {
   res.status(200).json({ success: true, message: "Logged out successfully." });
 };
 
-module.exports = { signup, login, logout, verifyEmail };
+const checkAuth = async (req, res) => {
+  try {
+    const user = await User.findById(req.userId);
+
+    if (!user) {
+      return res
+        .status(400)
+        .json({ success: false, message: "User not found." });
+    }
+
+    return res.status(200).json({ success: true, user });
+  } catch (error) {
+    return res
+      .status(500)
+      .json({
+        success: false,
+        message: "Server error!. Please try again.",
+        error: error.message,
+      });
+  }
+};
+
+module.exports = { signup, login, logout, verifyEmail, checkAuth };
