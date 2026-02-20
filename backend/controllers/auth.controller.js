@@ -35,15 +35,13 @@ const signup = async (req, res) => {
     const newUser = new User({
       firstName,
       lastName,
-      email,
+      email: normalizedEmail,
       password: encryptedPass,
       verificationToken,
       verificationTokenExpiration: Date.now() + 24 * 60 * 60 * 1000,
     });
 
     await newUser.save();
-
-    // generateTokenAndSetCookie(res, newUser._id);
 
     await sendVerificationEmail(newUser.email, verificationToken);
 
@@ -62,7 +60,50 @@ const signup = async (req, res) => {
     });
   } catch (error) {
     return res.status(500).json({
-      succes: false,
+      success: false,
+      message: "Server error! Please try again.",
+      error: error.message,
+    });
+  }
+};
+
+const verifyEmail = async (req, res) => {
+  const { verificationCode } = req.body;
+
+  if (!verificationCode) {
+    return res.status(400).json({
+      success: false,
+      message: "Verification code is required. Please try again.",
+    });
+  }
+
+  try {
+    const user = await User.findOne({
+      verificationToken: verificationCode,
+      verificationTokenExpiration: { $gt: Date.now() },
+    }).select("+verificationToken");
+
+    if (!user) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid or expired verification code.",
+      });
+    }
+
+    user.isVerified = true;
+    user.verificationToken = undefined;
+    user.verificationTokenExpiration = undefined;
+
+    await user.save();
+
+    generateTokenAndSetCookie(res, user._id);
+
+    return res
+      .status(200)
+      .json({ success: true, message: "User successfully verified." });
+  } catch (error) {
+    return res.status(500).json({
+      success: false,
       message: "Server error! Please try again.",
       error: error.message,
     });
@@ -76,7 +117,7 @@ const login = async (req, res) => {
     if (!email || !password) {
       return res.status(400).json({
         success: false,
-        message: "Missing credentials. Please try again.",
+        message: "Missing required fields. Please try again.",
       });
     }
 
@@ -136,4 +177,4 @@ const logout = async (req, res) => {
   res.status(200).json({ success: true, message: "Logged out successfully." });
 };
 
-module.exports = { signup, login, logout };
+module.exports = { signup, login, logout, verifyEmail };
