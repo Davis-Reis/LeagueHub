@@ -3,6 +3,7 @@ const express = require("express");
 const dotenv = require("dotenv");
 const mongoose = require("mongoose");
 const cookieParser = require("cookie-parser");
+const cors = require("cors");
 const authRouter = require("../routes/auth.route");
 
 // server constants
@@ -10,9 +11,16 @@ const app = express();
 const PORT = process.env.PORT || 5000;
 const HOST = "0.0.0.0";
 
+dotenv.config();
+
 app.use(express.json());
 app.use(cookieParser());
-dotenv.config();
+app.use(
+  cors({
+    origin: "http://localhost:5173",
+    credentials: true,
+  }),
+);
 
 // routes
 app.use("/api/auth", authRouter);

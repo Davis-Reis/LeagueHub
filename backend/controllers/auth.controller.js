@@ -181,7 +181,9 @@ const logout = async (req, res) => {
 
 const checkAuth = async (req, res) => {
   try {
-    const user = await User.findById(req.userId);
+    const user = await User.findById(req.userId).select(
+      "-password -resetPasswordToken -resetPasswordTokenExpiration -verificationToken -verificationTokenExpiration",
+    );
 
     if (!user) {
       return res
@@ -191,13 +193,11 @@ const checkAuth = async (req, res) => {
 
     return res.status(200).json({ success: true, user });
   } catch (error) {
-    return res
-      .status(500)
-      .json({
-        success: false,
-        message: "Server error!. Please try again.",
-        error: error.message,
-      });
+    return res.status(500).json({
+      success: false,
+      message: "Server error! Please try again.",
+      error: error.message,
+    });
   }
 };
 

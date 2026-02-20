@@ -21,13 +21,11 @@ const verifyToken = (req, res, next) => {
     req.userId = decoded.userId;
     next();
   } catch (error) {
-    return res
-      .status(500)
-      .json({
-        success: false,
-        message: "Server error! Please try again.",
-        error: error.message,
-      });
+    return res.status(500).json({
+      success: false,
+      message: "Server error! Please try again.",
+      error: error.message,
+    });
   }
 };
 
