@@ -10,16 +10,11 @@ const { verifyToken } = require("../middlewares/verifyToken");
 
 const router = express.Router();
 
-router.get("/", (req, res) => {
-  res.send("Auth router");
-});
-
-router.get("/check-auth", verifyToken, checkAuth);
-
 router.post("/signup", signup);
+router.post("/verify-email", verifyEmail);
 router.post("/login", login);
 router.post("/logout", logout);
 
-router.post("/verify-email", verifyEmail);
+router.get("/check-auth", verifyToken, checkAuth);
 
 module.exports = router;
