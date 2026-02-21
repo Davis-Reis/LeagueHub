@@ -1,6 +1,6 @@
 const bcryptjs = require("bcryptjs");
 const dotenv = require("dotenv");
-const User = require("../models/User");
+const User = require("../models/user.model");
 const { generateTokenAndSetCookie } = require("../utils/token");
 const { sendVerificationEmail } = require("../utils/emails");
 
