@@ -1,6 +1,6 @@
 // required modules
 const bcryptjs = require("bcryptjs");
-const User = require("../models/user.model");
+const User = require("../models/users.model");
 const { generateTokenAndSetCookie } = require("../utils/token");
 const { sendVerificationEmail } = require("../utils/emails");
 

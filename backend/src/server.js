@@ -5,7 +5,7 @@ const mongoose = require("mongoose");
 const cookieParser = require("cookie-parser");
 const cors = require("cors");
 const authRouter = require("../routes/auth.route");
-const leagueRouter = require("../routes/league.route");
+const leagueRouter = require("../routes/leagues.route");
 
 // server constants
 const app = express();
@@ -25,7 +25,7 @@ app.use(
 
 // routes
 app.use("/api/auth", authRouter);
-app.use("/api/league", leagueRouter);
+app.use("/api/leagues", leagueRouter);
 
 connectDB = async () => {
   try {
