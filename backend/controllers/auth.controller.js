@@ -4,9 +4,19 @@ const User = require("../models/users.model");
 const { generateTokenAndSetCookie } = require("../utils/token");
 const { sendVerificationEmail } = require("../utils/emails");
 
+// helper to remove sensitive fields
+const sanitizeUser = (userDoc) => {
+  const userObj = userDoc.toObject();
+  delete userObj.password;
+  delete userObj.resetPasswordToken;
+  delete userObj.resetPasswordTokenExpiration;
+  delete userObj.verificationToken;
+  delete userObj.verificationTokenExpiration;
+  return userObj;
+};
+
 // signup api
 // POST /api/auth/signup
-// signs up the user with given first name, last name, email, and password
 const signup = async (req, res) => {
   // get the desired inputs
   const { firstName, lastName, email, password } = req.body;
@@ -19,7 +29,6 @@ const signup = async (req, res) => {
     });
   }
 
-  // try catch block to handle errors
   try {
     // normalize the email (someone could sign up as Test@gmail.com) and without normalizing
     // could collide with someone that has test@gmail.com
@@ -46,34 +55,28 @@ const signup = async (req, res) => {
     const newUser = new User({
       firstName,
       lastName,
-      email: normalizedEmail, // pass in normalized email
-      password: encryptedPass, // pass in encrypted password instead of raw password
+      email: normalizedEmail,
+      password: encryptedPass,
+      isVerified: false,
       verificationToken,
       verificationTokenExpiration: Date.now() + 24 * 60 * 60 * 1000,
     });
 
-    // save user to the database
+    // save to database
     await newUser.save();
 
-    // send verification email to the given email, and with the generated 6 digit code
+    // send verification email
     await sendVerificationEmail(newUser.email, verificationToken);
 
-    // remove sensitive fields
-    const userObj = newUser.toObject();
-    delete userObj.password;
-    delete userObj.resetPasswordToken;
-    delete userObj.resetPasswordTokenExpiration;
-    delete userObj.verificationToken;
-    delete userObj.verificationTokenExpiration;
+    // give access to website
+    generateTokenAndSetCookie(res, newUser._id);
 
-    // return success
     return res.status(201).json({
       success: true,
       message: "User was created!",
-      user: userObj,
+      user: sanitizeUser(newUser),
     });
   } catch (error) {
-    // return errors
     return res.status(500).json({
       success: false,
       message: "Server error! Please try again.",
@@ -84,10 +87,9 @@ const signup = async (req, res) => {
 
 // verifyEmail api
 // POST /api/auth/verify-email
-// verifies the current email with given code
 const verifyEmail = async (req, res) => {
   // get the verification code
-  const { verificationCode } = req.body;
+  const { verificationCode } = req.body || {};
 
   // make sure that it isn't empty
   if (!verificationCode) {
@@ -97,7 +99,6 @@ const verifyEmail = async (req, res) => {
     });
   }
 
-  // try catch block to handle errors
   try {
     // find user via the given verification code
     const user = await User.findOne({
@@ -114,22 +115,22 @@ const verifyEmail = async (req, res) => {
     }
 
     // if we do find a user, update it's data
-    user.isVerified = true; // verify the user
-    user.verificationToken = undefined; // delete code
-    user.verificationTokenExpiration = undefined; // delete expiration date
+    user.isVerified = true;
+    user.verificationToken = undefined;
+    user.verificationTokenExpiration = undefined;
 
     // save the changes to database
     await user.save();
 
-    // generate and set cookies, basically allow user to use our website
+    // give access to website
     generateTokenAndSetCookie(res, user._id);
 
-    // return success
-    return res
-      .status(200)
-      .json({ success: true, message: "User successfully verified." });
+    return res.status(200).json({
+      success: true,
+      message: "User successfully verified.",
+      user: sanitizeUser(user),
+    });
   } catch (error) {
-    // return error
     return res.status(500).json({
       success: false,
       message: "Server error! Please try again.",
@@ -140,7 +141,6 @@ const verifyEmail = async (req, res) => {
 
 // login api
 // POST /api/auth/login
-// logs in the user with given email and password
 const login = async (req, res) => {
   // get the email and password
   const { email, password } = req.body;
@@ -153,7 +153,6 @@ const login = async (req, res) => {
     });
   }
 
-  // try catch block to handle errors
   try {
     // find user in our database with the given email
     const user = await User.findOne({
@@ -169,10 +168,7 @@ const login = async (req, res) => {
     }
 
     // check if given password matches our password in the database
-    // checks via bcrypt compare, it compares the passed in password with our hashed password
     const passwordMatch = await bcryptjs.compare(password, user.password);
-
-    // if it doesn't then return
     if (!passwordMatch) {
       return res.status(401).json({
         success: false,
@@ -180,38 +176,22 @@ const login = async (req, res) => {
       });
     }
 
-    // ensure that user is verified first before being able to log in to the website
-    if (!user.isVerified) {
-      return res
-        .status(403)
-        .json({ success: false, message: "Please verify your email first." });
-    }
-
     // give access to website
     generateTokenAndSetCookie(res, user._id);
 
     // update the last login
     user.lastLogin = new Date();
-
     // save the data
     await user.save();
 
-    // remove sensitive fields
-    const userObj = user.toObject();
-    delete userObj.password;
-    delete userObj.resetPasswordToken;
-    delete userObj.resetPasswordTokenExpiration;
-    delete userObj.verificationToken;
-    delete userObj.verificationTokenExpiration;
-
-    // return success
     return res.status(200).json({
       success: true,
-      message: "Logged in successfully",
-      user: userObj,
+      message: user.isVerified
+        ? "Logged in successfully"
+        : "Logged in. Please verify your email to continue.",
+      user: sanitizeUser(user),
     });
   } catch (error) {
-    // return error
     return res.status(500).json({
       success: false,
       message: "Server error! Please try again.",
@@ -221,19 +201,17 @@ const login = async (req, res) => {
 };
 
 // logout api
-// POST /api/auth/login
-// logs the current user out
+// POST /api/auth/logout
 const logout = async (req, res) => {
   // remove any cookie given
   res.clearCookie("token");
-
-  // return success
-  res.status(200).json({ success: true, message: "Logged out successfully." });
+  return res
+    .status(200)
+    .json({ success: true, message: "Logged out successfully." });
 };
 
 // checkAuth api
-// POST /api/auth/check-auth
-// helper function, to use if we need to check that user is authenticated
+// GET /api/auth/check-auth
 const checkAuth = async (req, res) => {
   try {
     // find the current user logged in
@@ -248,10 +226,8 @@ const checkAuth = async (req, res) => {
         .json({ success: false, message: "User not found." });
     }
 
-    // return success
     return res.status(200).json({ success: true, user });
   } catch (error) {
-    // return error
     return res.status(500).json({
       success: false,
       message: "Server error! Please try again.",

@@ -9,15 +9,17 @@ const {
   restoreLeague,
 } = require("../controllers/leagues.controller");
 const { verifyLeagueRole } = require("../middlewares/verifyLeagueRole");
+const { requireVerified } = require("../middlewares/requireVerified");
 
 const router = express.Router();
 
-router.post("/", verifyToken, createLeague);
+router.post("/", verifyToken, requireVerified, createLeague);
 router.get("/", getAllLeagues);
 router.get("/:leagueId", getLeagueById);
 router.patch(
   "/:leagueId",
   verifyToken,
+  requireVerified,
   verifyLeagueRole(["admin"]),
   updateLeague,
 );
@@ -25,12 +27,14 @@ router.patch(
 router.delete(
   "/:leagueId",
   verifyToken,
+  requireVerified,
   verifyLeagueRole(["admin"]),
   deleteLeague,
 );
 router.patch(
   "/:leagueId/restore",
   verifyToken,
+  requireVerified,
   verifyLeagueRole(["admin"]),
   restoreLeague,
 );

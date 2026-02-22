@@ -1,20 +1,97 @@
 import "./App.css";
-import { Routes, Route } from "react-router-dom";
+import { Routes, Route, Navigate } from "react-router-dom";
+import { useEffect } from "react";
+
 import SignupPage from "./pages/SignupPage/SignupPage";
 import VerifyEmailPage from "./pages/VerifyEmailPage/VerifyEmailPage";
 import LoginPage from "./pages/LoginPage/LoginPage";
 import HomePage from "./pages/HomePage/HomePage";
 
+import { useAuthStore } from "./stores/auth.store";
+
+const VerifyEmailRoute = ({ children }) => {
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
+  const user = useAuthStore((s) => s.user);
+  const hasCheckedAuth = useAuthStore((s) => s.hasCheckedAuth);
+
+  if (!hasCheckedAuth) return null;
+
+  if (!isAuthenticated) return <Navigate to="/login" replace />;
+  if (user?.isVerified) return <Navigate to="/" replace />;
+
+  return children;
+};
+
+const ProtectedRoute = ({ children }) => {
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
+  const user = useAuthStore((s) => s.user);
+  const hasCheckedAuth = useAuthStore((s) => s.hasCheckedAuth);
+
+  if (!hasCheckedAuth) return null; // or a loader
+
+  if (!isAuthenticated) return <Navigate to="/login" replace />;
+  if (!user?.isVerified) return <Navigate to="/verify-email" replace />;
+
+  return children;
+};
+
+const RedirectAuthenticatedUser = ({ children }) => {
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
+  const user = useAuthStore((s) => s.user);
+  const hasCheckedAuth = useAuthStore((s) => s.hasCheckedAuth);
+
+  if (!hasCheckedAuth) return null; // or a loader
+
+  if (isAuthenticated && user?.isVerified) return <Navigate to="/" replace />;
+
+  return children;
+};
+
 function App() {
+  const checkAuth = useAuthStore((s) => s.checkAuth);
+
+  useEffect(() => {
+    checkAuth();
+  }, [checkAuth]);
+
   return (
-    <>
-      <Routes>
-        <Route path="/signup" element={<SignupPage />} />
-        <Route path="/verify-email" element={<VerifyEmailPage />} />
-        <Route path="/login" element={<LoginPage />} />
-        <Route path="/" element={<HomePage />} />
-      </Routes>
-    </>
+    <Routes>
+      <Route
+        path="/signup"
+        element={
+          <RedirectAuthenticatedUser>
+            <SignupPage />
+          </RedirectAuthenticatedUser>
+        }
+      />
+
+      <Route
+        path="/login"
+        element={
+          <RedirectAuthenticatedUser>
+            <LoginPage />
+          </RedirectAuthenticatedUser>
+        }
+      />
+
+      <Route
+        path="/verify-email"
+        element={
+          <VerifyEmailRoute>
+            <VerifyEmailPage />
+          </VerifyEmailRoute>
+        }
+      />
+
+      <Route
+        path="/"
+        element={
+          <ProtectedRoute>
+            <HomePage />
+          </ProtectedRoute>
+        }
+      />
+    </Routes>
   );
 }
 

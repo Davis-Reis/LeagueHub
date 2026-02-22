@@ -31,6 +31,18 @@ const verifyToken = (req, res, next) => {
     next();
   } catch (error) {
     // return error
+    if (
+      error.name === "TokenExpiredError" ||
+      error.name === "JsonWebTokenError"
+    ) {
+      return res
+        .status(401)
+        .json({
+          success: false,
+          message: "Unauthorized - token expired or invalid.",
+        });
+    }
+
     return res.status(500).json({
       success: false,
       message: "Server error! Please try again.",

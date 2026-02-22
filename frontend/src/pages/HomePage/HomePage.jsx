@@ -1,9 +1,37 @@
-import React from 'react'
+import { useNavigate } from "react-router-dom";
+import { useAuthStore } from "../../stores/auth.store";
 
 const HomePage = () => {
-  return (
-    <div>HomePage</div>
-  )
-}
+  const navigate = useNavigate();
+  const logout = useAuthStore((state) => state.logout);
+  const isLoading = useAuthStore((state) => state.isLoading);
 
-export default HomePage
+  const handleLogout = async () => {
+    try {
+      await logout();
+      navigate("/login");
+    } catch (error) {
+      console.error("Logout failed:", error);
+    }
+  };
+
+  return (
+    <div style={{ padding: "2rem" }}>
+      <h1>Home Page</h1>
+
+      <button
+        onClick={handleLogout}
+        disabled={isLoading}
+        style={{
+          marginTop: "1rem",
+          padding: "0.5rem 1rem",
+          cursor: "pointer",
+        }}
+      >
+        {isLoading ? "Logging out..." : "Logout"}
+      </button>
+    </div>
+  );
+};
+
+export default HomePage;

@@ -33,7 +33,11 @@ export const useAuthStore = create((set) => ({
     set({ isLoading: true, error: null });
     try {
       const response = await verifyEmailRequest(data);
-      set({ isLoading: false });
+      set({
+        user: response.data.user,
+        isAuthenticated: true,
+        isLoading: false,
+      });
       return response.data;
     } catch (error) {
       set({
