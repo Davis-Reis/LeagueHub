@@ -5,9 +5,10 @@ import { useEffect } from "react";
 import SignupPage from "./pages/SignupPage/SignupPage";
 import VerifyEmailPage from "./pages/VerifyEmailPage/VerifyEmailPage";
 import LoginPage from "./pages/LoginPage/LoginPage";
-import HomePage from "./pages/HomePage/HomePage";
 
 import { useAuthStore } from "./stores/auth.store";
+import LandingPage from "./pages/LandingPage/LandingPage";
+import DashboardPage from "./pages/DashboardPage/DashboardPage";
 
 const VerifyEmailRoute = ({ children }) => {
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
@@ -42,7 +43,8 @@ const RedirectAuthenticatedUser = ({ children }) => {
 
   if (!hasCheckedAuth) return null; // or a loader
 
-  if (isAuthenticated && user?.isVerified) return <Navigate to="/" replace />;
+  if (isAuthenticated && user?.isVerified)
+    return <Navigate to="/dashboard" replace />;
 
   return children;
 };
@@ -56,6 +58,8 @@ function App() {
 
   return (
     <Routes>
+      <Route path="/" element={<LandingPage />} />
+
       <Route
         path="/signup"
         element={
@@ -84,10 +88,10 @@ function App() {
       />
 
       <Route
-        path="/"
+        path="/dashboard"
         element={
           <ProtectedRoute>
-            <HomePage />
+            <DashboardPage />
           </ProtectedRoute>
         }
       />

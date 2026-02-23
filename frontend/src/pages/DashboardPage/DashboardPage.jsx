@@ -1,7 +1,7 @@
 import { useNavigate } from "react-router-dom";
 import { useAuthStore } from "../../stores/auth.store";
 
-const HomePage = () => {
+const DashboardPage = () => {
   const navigate = useNavigate();
   const logout = useAuthStore((state) => state.logout);
   const isLoading = useAuthStore((state) => state.isLoading);
@@ -17,7 +17,7 @@ const HomePage = () => {
 
   return (
     <div style={{ padding: "2rem" }}>
-      <h1>Home Page</h1>
+      <h1>Dashboard</h1>
 
       <button
         onClick={handleLogout}
@@ -34,4 +34,4 @@ const HomePage = () => {
   );
 };
 
-export default HomePage;
+export default DashboardPage;
