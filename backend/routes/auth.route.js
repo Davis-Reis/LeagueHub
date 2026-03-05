@@ -1,14 +1,20 @@
 const express = require("express");
-const { signup, login, logout } = require("../controllers/auth.controller");
+const {
+  signup,
+  login,
+  logout,
+  verifyEmail,
+  checkAuth,
+} = require("../controllers/auth.controller");
+const { verifyToken } = require("../middlewares/verifyToken");
 
 const router = express.Router();
 
-router.get("/", (req, res) => {
-  res.send("Auth router");
-});
-
 router.post("/signup", signup);
+router.post("/verify-email", verifyEmail);
 router.post("/login", login);
-router.post("/logout", logout);
+router.post("/logout", verifyToken, logout);
+
+router.get("/check-auth", verifyToken, checkAuth);
 
 module.exports = router;
