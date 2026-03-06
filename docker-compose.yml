@@ -7,3 +7,12 @@ services:
     volumes:
       - ./backend:/server
       - /server/node_modules
+  
+  frontend:
+    build: ./frontend
+    container_name: frontend
+    ports:
+      - "5173:8080"
+    volumes:
+      - ./frontend:/ui
+      - /ui/node_modules
