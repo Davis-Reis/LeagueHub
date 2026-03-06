@@ -18,7 +18,7 @@ const LeaguesTable = ({ leagues }) => {
 
       <tbody>
         {leagues.map((league) => (
-          <tr key={league.id}>
+          <tr key={league._id}>
             <td>{league.name}</td>
             <td>{league.sportType}</td>
             <td>{league.currentTeamCount}</td>
