@@ -8,7 +8,9 @@ const TOKEN = process.env.MAILTRAP_TOKEN;
 const mailtrapClient = new MailtrapClient({
   token: TOKEN,
   sandbox: true,
-  testInboxId: 4435243,
+  testInboxId: [TOKEN], // Go to your MailTrap account >
+                        // Sandboxes > API > CTRL F/CMD F "testinboxid"
+                        // > copy the number in front and paste here
 });
 
 const sender = {
