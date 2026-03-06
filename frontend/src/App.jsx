@@ -9,6 +9,7 @@ import LoginPage from "./pages/LoginPage/LoginPage";
 import { useAuthStore } from "./stores/auth.store";
 import LandingPage from "./pages/LandingPage/LandingPage";
 import DashboardPage from "./pages/DashboardPage/DashboardPage";
+import LeaguesPage from "./pages/LeaguesPage/LeaguesPage";
 
 const VerifyEmailRoute = ({ children }) => {
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
@@ -92,6 +93,15 @@ function App() {
         element={
           <ProtectedRoute>
             <DashboardPage />
+          </ProtectedRoute>
+        }
+      />
+      
+      <Route
+        path="/leagues"
+        element={
+          <ProtectedRoute>
+            <LeaguesPage />
           </ProtectedRoute>
         }
       />
