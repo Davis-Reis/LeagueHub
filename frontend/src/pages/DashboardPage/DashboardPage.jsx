@@ -6,12 +6,13 @@ import { useLeagueStore } from "../../stores/league.store";
 import { toast } from "sonner";
 import styles from "./DashboardPage.module.css";
 import { useEffect, useState } from "react"; 
+// zustand: select multiple states without infinite re-renders
 import { useShallow } from 'zustand/react/shallow';
 
 const DashboardPage = () => {
   const [showModal, setShowModal] = useState(false);
-  const { leagues, deleteLeague, updateLeague, createLeague, getAllLeagues } = useLeagueStore(
-    useShallow((state) => ({
+  const { leagues, deleteLeague, updateLeague, createLeague, getAllLeagues }
+   = useLeagueStore( useShallow((state) => ({
       leagues: state.leagues,
       deleteLeague: state.deleteLeague,
       updateLeague: state.updateLeague,
