@@ -1,5 +1,3 @@
-import { useNavigate } from "react-router-dom";
-import { useAuthStore } from "../../stores/auth.store";
 import { useLeagueStore } from "../../stores/league.store";
 import { useEffect, useState } from "react";
 import Navbar from "../../components/Navbar";
@@ -7,8 +5,6 @@ import LeaguesTable from "../../components/LeaguesPage/LeaguesTable";
 import SportFilter from "../../components/LeaguesPage/SportFilter";
 
 const LeaguesPage = () => {
-    const navigate = useNavigate();
-    const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
     const { leagues, getAllLeagues } = useLeagueStore();
     const [selectedSport, setSelectedSport] = useState("");
 
