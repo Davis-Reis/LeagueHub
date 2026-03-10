@@ -1,38 +1,37 @@
-import { useState } from "react";
-import { toast } from "sonner";
-import { useLeagueStore } from "../../stores/league.store";
+import { useEffect, useState } from "react";
 import styles from "./LeagueForm.module.css";
 
 // Displays the form for league creation. Will be rendered in a pop-up modal.
-const LeagueForm = ({ onClose }) => {
+const LeagueForm = ({ league, onSubmit, onClose }) => {
   const [name, setName] = useState("");
   const [sportType, setSportType] = useState("");
   const [maxTeamCount, setMaxTeamCount] = useState("");
   const [seasonStart, setSeasonStart] = useState("");
   const [seasonEnd, setSeasonEnd] = useState("");
-  const createLeague = useLeagueStore((state) => state.createLeague);
 
+    // pre-fills league information for editing data or leaves it blank for creation.
+    useEffect(() => {
+    if (league) {
+        setName(league.name || "");
+        setSportType(league.sportType || "");
+        setMaxTeamCount(league.maxTeamCount || "");
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+        setSeasonStart(
+        league.seasonStart ? league.seasonStart.split("T")[0] : ""
+        );
 
-    try {
-    const result = await createLeague({
-        name,
-        sportType,
-        seasonStart,
-        seasonEnd,
-        maxTeamCount, 
-    });
-
-    toast.success(result.message);
-    onClose();
-
-    } catch (error) {
-    toast.error(error.message);
-    console.error("Failed to create league", error);
+        setSeasonEnd(
+        league.seasonEnd ? league.seasonEnd.split("T")[0] : ""
+        );
     }
-  }
+    }, [league]);
+
+ const handleSubmit = async (e) => {
+    e.preventDefault();
+    await onSubmit({ name, sportType, seasonStart,
+                    seasonEnd, maxTeamCount });
+    onClose();
+  };
 
   return (
     <form onSubmit={handleSubmit} className={styles.form}>
