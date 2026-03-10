@@ -1,12 +1,60 @@
 import Navbar from "../../components/Navbar";
 import CreateLeagueModal from "../../components/Dashboard/CreateLeagueModal";
+import LeagueForm from "../../components/Dashboard/LeagueForm";
+import DashboardLeaguesTable from "../../components/Dashboard/DashboardLeaguesTable";
 import { useLeagueStore } from "../../stores/league.store";
-import LeaguesTable from "../../components/LeaguesPage/LeaguesTable";
+import { toast } from "sonner";
 import styles from "./DashboardPage.module.css";
-import { useState } from "react"; 
+import { useEffect, useState } from "react"; 
+import { useShallow } from 'zustand/react/shallow';
+
 const DashboardPage = () => {
   const [showModal, setShowModal] = useState(false);
-  const leagues = useLeagueStore((state) => state.leagues);
+  const { leagues, deleteLeague, updateLeague, createLeague, getAllLeagues } = useLeagueStore(
+    useShallow((state) => ({
+      leagues: state.leagues,
+      deleteLeague: state.deleteLeague,
+      updateLeague: state.updateLeague,
+      createLeague: state.createLeague,
+      getAllLeagues: state.getAllLeagues
+    }))
+  );
+
+  useEffect(() => {
+  getAllLeagues();
+}, []);
+  const [editingLeague, setEditingLeague] = useState(null);
+
+  const handleDelete = async (league) => {
+    if (confirm(`Are you sure you want to delete ${league.name}?`)) {
+      try {
+        const result = await deleteLeague(league._id); // calling store function
+        toast.success(result.message);
+      } catch (error) {
+        toast.error(error.message);
+        console.error("Failed to create league", error);
+        }
+    }
+  };
+  
+  // Handles form submission for both creation and edit of league data.
+  const handleLeagueSubmit = async (leagueData) => {
+    try {
+      if (editingLeague) {
+        await updateLeague(editingLeague._id, leagueData);
+        toast.success("League updated successfully!");
+        setEditingLeague(null);
+      } else {
+        await createLeague(leagueData);
+        toast.success("League created successfully!");
+      }
+
+      setShowModal(false);
+    } catch (error) {
+      toast.error(error.message || "Something went wrong.");
+    }
+  };
+
   return (
     <div
       style={{
@@ -25,13 +73,27 @@ const DashboardPage = () => {
           Create League
         </button>
       </div>
-      <LeaguesTable leagues={leagues}/>
-      
-      {showModal && (
-        <CreateLeagueModal
-          onClose={() => setShowModal(false)}
+        <DashboardLeaguesTable
+          leagues={leagues}
+          onEdit={(league) => {
+            setEditingLeague(league);
+            setTimeout(() => setShowModal(true), 0);
+          }}
+          onDelete={handleDelete}
         />
-      )}
+        
+        
+        {showModal && ( // modal pops up either for league creation or editing.
+          <CreateLeagueModal onClose={() => setShowModal(false)}>
+            <LeagueForm
+              league={editingLeague}
+              onSubmit={handleLeagueSubmit}
+              onClose={() => {setShowModal(false);
+                              setEditingLeague(null);
+              }}
+            />
+          </CreateLeagueModal>
+        )}
     </div>
   );
 };
