@@ -32,7 +32,7 @@ const createLeague = async (req, res) => {
   if (!Number.isInteger(maxTeamsNum) || maxTeamsNum <= 0) {
     return res.status(400).json({
       success: false,
-      message: "maxTeamCount must be a positive integer.",
+      message: "Maximum team number cannot be negative",
     });
   }
 
@@ -41,13 +41,13 @@ const createLeague = async (req, res) => {
   if (!start || !end) {
     return res.status(400).json({
       success: false,
-      message: "seasonStart and seasonEnd must be valid dates.",
+      message: "Season Start and Season End must be valid dates.",
     });
   }
   if (start >= end) {
     return res.status(400).json({
       success: false,
-      message: "seasonStart must be before seasonEnd.",
+      message: "Season Start must be before Season End.",
     });
   }
 
@@ -88,7 +88,7 @@ const createLeague = async (req, res) => {
 
       return res.status(201).json({
         success: true,
-        message: "League successfully created!",
+        message: "League successfully created!✅",
         league: league[0],
       });
     } catch (err) {
@@ -187,7 +187,7 @@ const updateLeague = async (req, res) => {
     if (!Number.isInteger(n) || n <= 0) {
       return res.status(400).json({
         success: false,
-        message: "maxTeamCount must be a positive integer.",
+        message: "Maximum team number cannot be negative",
       });
     }
     updates.maxTeamCount = n;
@@ -223,7 +223,7 @@ const updateLeague = async (req, res) => {
   ) {
     return res.status(400).json({
       success: false,
-      message: "seasonStart must be before seasonEnd.",
+      message: "Season Start must be before Season End.",
     });
   }
 
