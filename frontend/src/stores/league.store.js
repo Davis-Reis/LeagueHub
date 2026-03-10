@@ -35,12 +35,14 @@ export const useLeagueStore = create((set) => ({
         leagues: [...state.leagues, response.data.league],
         isLoading: false
       }));
-
+      return response.data;
     } catch (error) {
+      const message = error.response?.data?.message || "Failed to create league";
       set({
         isLoading: false,
-        error: "Failed to create league"
+        error: message
       });
+      throw new Error(message);
     }
   },
 

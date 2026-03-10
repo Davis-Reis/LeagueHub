@@ -1,6 +1,7 @@
 import "./App.css";
 import { Routes, Route, Navigate } from "react-router-dom";
 import { useEffect } from "react";
+import { Toaster } from "sonner";
 
 import SignupPage from "./pages/SignupPage/SignupPage";
 import VerifyEmailPage from "./pages/VerifyEmailPage/VerifyEmailPage";
@@ -58,54 +59,57 @@ function App() {
   }, [checkAuth]);
 
   return (
-    <Routes>
-      <Route path="/" element={<LandingPage />} />
+    <>
+      <Routes>
+        <Route path="/" element={<LandingPage />} />
 
-      <Route
-        path="/signup"
-        element={
-          <RedirectAuthenticatedUser>
-            <SignupPage />
-          </RedirectAuthenticatedUser>
-        }
-      />
+        <Route
+          path="/signup"
+          element={
+            <RedirectAuthenticatedUser>
+              <SignupPage />
+            </RedirectAuthenticatedUser>
+          }
+        />
 
-      <Route
-        path="/login"
-        element={
-          <RedirectAuthenticatedUser>
-            <LoginPage />
-          </RedirectAuthenticatedUser>
-        }
-      />
+        <Route
+          path="/login"
+          element={
+            <RedirectAuthenticatedUser>
+              <LoginPage />
+            </RedirectAuthenticatedUser>
+          }
+        />
 
-      <Route
-        path="/verify-email"
-        element={
-          <VerifyEmailRoute>
-            <VerifyEmailPage />
-          </VerifyEmailRoute>
-        }
-      />
+        <Route
+          path="/verify-email"
+          element={
+            <VerifyEmailRoute>
+              <VerifyEmailPage />
+            </VerifyEmailRoute>
+          }
+        />
 
-      <Route
-        path="/dashboard"
-        element={
-          <ProtectedRoute>
-            <DashboardPage />
-          </ProtectedRoute>
-        }
-      />
-      
-      <Route
-        path="/leagues"
-        element={
-          <ProtectedRoute>
-            <LeaguesPage />
-          </ProtectedRoute>
-        }
-      />
-    </Routes>
+        <Route
+          path="/dashboard"
+          element={
+            <ProtectedRoute>
+              <DashboardPage />
+            </ProtectedRoute>
+          }
+        />
+        
+        <Route
+          path="/leagues"
+          element={
+            <ProtectedRoute>
+              <LeaguesPage />
+            </ProtectedRoute>
+          }
+        />
+      </Routes>
+      <Toaster position="top-right" richColors />
+    </>
   );
 }
 
