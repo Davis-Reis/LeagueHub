@@ -1,5 +1,7 @@
 import { useState } from "react";
+import { toast } from "sonner";
 import { useLeagueStore } from "../../stores/league.store";
+import styles from "./LeagueForm.module.css";
 
 // Displays the form for league creation. Will be rendered in a pop-up modal.
 const LeagueForm = ({ onClose }) => {
@@ -11,11 +13,11 @@ const LeagueForm = ({ onClose }) => {
   const createLeague = useLeagueStore((state) => state.createLeague);
 
 
-  async function handleSubmit(e) {
+  const handleSubmit = async (e) => {
     e.preventDefault();
 
     try {
-    await createLeague({
+    const result = await createLeague({
         name,
         sportType,
         seasonStart,
@@ -23,23 +25,27 @@ const LeagueForm = ({ onClose }) => {
         maxTeamCount, 
     });
 
+    toast.success(result.message);
     onClose();
 
     } catch (error) {
+    toast.error(error.message);
     console.error("Failed to create league", error);
     }
   }
 
   return (
-    <form onSubmit={handleSubmit}>
+    <form onSubmit={handleSubmit} className={styles.form}>
       <input
         placeholder="League Name"
         value={name}
+        required
         onChange={(e) => setName(e.target.value)}
       />
 
       <select
         value={sportType}
+        required
         onChange={(e) => setSportType(e.target.value)}
       >
         <option value="">Select sport</option>
@@ -53,25 +59,45 @@ const LeagueForm = ({ onClose }) => {
         type="number"
         placeholder="Number of Teams"
         value={maxTeamCount}
+        required
         onChange={(e) => setMaxTeamCount(e.target.value)}
       />
 
-      <input
-        type="date"
-        placeholder="Season Start"
-        value={seasonStart}
-        onChange={(e) => setSeasonStart(e.target.value)}
-      />
-      
-      <input
-        type="date"
-        placeholder="Season End"
-        value={seasonEnd}
-        onChange={(e) => setSeasonEnd(e.target.value)}
-      />
+        <div className={styles.dateField}>
+            <label className={styles.dateLabel}>Season Start</label>
+            <input
+                type="date"
+                value={seasonStart}
+                required
+                onChange={(e) => setSeasonStart(e.target.value)}
+            />
+        </div>
 
-      <button type="button" onClick={onClose}>Cancel</button>
-      <button type="submit">Save</button>
+        <div className={styles.dateField}>
+            <label className={styles.dateLabel}>Season End</label>
+            <input
+                type="date"
+                value={seasonEnd}
+                required
+                onChange={(e) => setSeasonEnd(e.target.value)}
+            />
+        </div>
+        <div className={styles.buttonRow}>
+            <button
+                type="button"
+                onClick={onClose}
+                className={styles.cancelButton}
+            >
+                Cancel
+            </button>
+
+            <button
+                type="submit"
+                className={styles.saveButton}
+            >
+                Save
+            </button>
+        </div>
     </form>
   );
 }
