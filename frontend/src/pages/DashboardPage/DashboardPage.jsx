@@ -1,35 +1,28 @@
-import { useNavigate } from "react-router-dom";
-import { useAuthStore } from "../../stores/auth.store";
-
+import Navbar from "../../components/Navbar";
+import CreateLeagueModal from "../../components/Dashboard/CreateLeagueModal";
+import { useState } from "react"; 
 const DashboardPage = () => {
-  const navigate = useNavigate();
-  const logout = useAuthStore((state) => state.logout);
-  const isLoading = useAuthStore((state) => state.isLoading);
-
-  const handleLogout = async () => {
-    try {
-      await logout();
-      navigate("/login");
-    } catch (error) {
-      console.error("Logout failed:", error);
-    }
-  };
-
+  const [showModal, setShowModal] = useState("");
   return (
-    <div style={{ padding: "2rem" }}>
+    <div
+      style={{
+        fontFamily: "sans-serif",
+        minHeight: "100vh",
+        display: "flex",
+        flexDirection: "column",
+      }}
+    >
+      <Navbar />
       <h1>Dashboard</h1>
-
-      <button
-        onClick={handleLogout}
-        disabled={isLoading}
-        style={{
-          marginTop: "1rem",
-          padding: "0.5rem 1rem",
-          cursor: "pointer",
-        }}
-      >
-        {isLoading ? "Logging out..." : "Logout"}
+      <button onClick={() => setShowModal(true)}>
+        Create League
       </button>
+      
+      {showModal && (
+        <CreateLeagueModal
+          onClose={() => setShowModal(false)}
+        />
+      )}
     </div>
   );
 };
