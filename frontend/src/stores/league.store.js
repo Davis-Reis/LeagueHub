@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import { leaguesRequest, createLeagueRequest } from "../apis/league.api";
+import { leaguesRequest, createLeagueRequest, updateLeagueRequest, deleteLeagueRequest } from "../apis/league.api";
 
 export const useLeagueStore = create((set) => ({
   leagues: [],        // array of leagues
@@ -25,6 +25,7 @@ export const useLeagueStore = create((set) => ({
     }
   },
 
+  // Create a league
   createLeague: async (leagueData) => {
     set({ isLoading: true, error: null });
 
@@ -43,6 +44,54 @@ export const useLeagueStore = create((set) => ({
         error: message
       });
       throw new Error(message);
+    }
+  },
+
+  // Edit information about a league
+  updateLeague: async (leagueId, leagueData) => {
+    set({ isLoading: true, error: null });
+
+    try {
+      const response = await updateLeagueRequest(leagueId, leagueData);
+      set((state) => ({
+        leagues: state.leagues.map((league) =>
+          league._id === response.data.league._id
+            ? response.data.league
+            : league
+        ),
+        isLoading: false
+      }));
+      return response.data;
+    } catch(error){
+        const message = error.response?.data?.message || "Failed to update league data";
+        set({
+          isLoading: false,
+          error: message
+        });
+        throw new Error(message);
+      }
+  },
+
+  // Delete the league
+  deleteLeague: async (leagueId) => {
+    set({ isLoading: true, error: null });
+
+    try {
+      const response = await deleteLeagueRequest(leagueId);
+
+      set((state) => ({
+        leagues: state.leagues.filter(
+          (league) => league._id !== leagueId
+        ),
+      }));
+      return response.data;
+    } catch(error){
+      const message = error.response?.data?.message || "Failed to archive league";
+      set({
+          isLoading: false,
+          error: message
+      });
+      throw new Error(message);      
     }
   },
 
