@@ -1,5 +1,11 @@
 import { create } from "zustand";
-import { leaguesRequest, createLeagueRequest, updateLeagueRequest, deleteLeagueRequest } from "../apis/league.api";
+import { 
+  allLeaguesRequest,
+  createLeagueRequest,
+  updateLeagueRequest,
+  deleteLeagueRequest,
+  adminLeaguesRequest
+ } from "../apis/league.api";
 
 export const useLeagueStore = create((set) => ({
   leagues: [],        // array of leagues
@@ -11,7 +17,25 @@ export const useLeagueStore = create((set) => ({
     set({ error: null });
 
     try {
-      const response = await leaguesRequest();
+      const response = await allLeaguesRequest();
+
+      set({
+        leagues: response.data.leagues, // store the array
+      });
+
+    } catch (error) {
+      set({
+        leagues: [],
+        error: "Failed to fetch leagues",
+      });
+    }
+  },
+
+  // Fetch leagues created by admin
+  getAdminLeagues: async (userId) => {
+    set({ error: null });
+    try {
+      const response = await adminLeaguesRequest(userId);
 
       set({
         leagues: response.data.leagues, // store the array

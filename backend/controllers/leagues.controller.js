@@ -126,6 +126,34 @@ const getAllLeagues = async (req, res) => {
   }
 };
 
+// Get all leagues made by specific admin
+const getAdminLeagues = async(req, res) => {
+    const { userId } = req.params;
+    if (!isValidObjectId(userId)) {
+      return res
+        .status(400)
+        .json({ success: false, message: "Invalid user id." });
+    }
+    try {
+      const { sportType, isActive, isPublished } = req.query;
+
+      const filter = { createdBy: userId, isActive: true };
+      if (sportType) filter.sportType = sportType;
+      if (isActive !== undefined) filter.isActive = isActive === "true";
+      if (isPublished !== undefined) filter.isPublished = isPublished === "true";
+
+      const leagues = await League.find(filter).sort({ createdAt: -1 });
+
+      return res.status(200).json({ success: true, leagues });
+    } catch (error) {
+      return res.status(500).json({
+        success: false,
+        message: "Server error! Please try again.",
+        error: error.message,
+      });
+    }
+}
+
 const getLeagueById = async (req, res) => {
   const leagueId = req.params.leagueId;
 
@@ -326,6 +354,7 @@ const restoreLeague = async (req, res) => {
 module.exports = {
   createLeague,
   getAllLeagues,
+  getAdminLeagues,
   getLeagueById,
   updateLeague,
   deleteLeague,

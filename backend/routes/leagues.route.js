@@ -3,6 +3,7 @@ const { verifyToken } = require("../middlewares/verifyToken");
 const {
   createLeague,
   getAllLeagues,
+  getAdminLeagues,
   getLeagueById,
   updateLeague,
   deleteLeague,
@@ -15,6 +16,7 @@ const router = express.Router();
 
 router.post("/", verifyToken, requireVerified, createLeague);
 router.get("/", getAllLeagues);
+router.get("/:userId", getAdminLeagues);
 router.get("/:leagueId", getLeagueById);
 router.patch(
   "/:leagueId",

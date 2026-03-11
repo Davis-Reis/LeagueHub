@@ -3,6 +3,7 @@ import CreateLeagueModal from "../../components/Dashboard/CreateLeagueModal";
 import LeagueForm from "../../components/Dashboard/LeagueForm";
 import DashboardLeaguesTable from "../../components/Dashboard/DashboardLeaguesTable";
 import { useLeagueStore } from "../../stores/league.store";
+import { useAuthStore } from "../../stores/auth.store";
 import { toast } from "sonner";
 import styles from "./DashboardPage.module.css";
 import { useEffect, useState } from "react"; 
@@ -11,18 +12,19 @@ import { useShallow } from 'zustand/react/shallow';
 
 const DashboardPage = () => {
   const [showModal, setShowModal] = useState(false);
-  const { leagues, deleteLeague, updateLeague, createLeague, getAllLeagues }
+  const user = useAuthStore((s) => s.user);
+  const { leagues, deleteLeague, updateLeague, createLeague, getAdminLeagues }
    = useLeagueStore( useShallow((state) => ({
       leagues: state.leagues,
       deleteLeague: state.deleteLeague,
       updateLeague: state.updateLeague,
       createLeague: state.createLeague,
-      getAllLeagues: state.getAllLeagues
+      getAdminLeagues: state.getAdminLeagues
     }))
   );
 
   useEffect(() => {
-  getAllLeagues();
+  getAdminLeagues(user?._id);
 }, []);
   const [editingLeague, setEditingLeague] = useState(null);
 
