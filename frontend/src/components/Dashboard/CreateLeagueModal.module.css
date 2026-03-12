@@ -16,6 +16,11 @@
 .modal {
   background: white;
   padding: 25px;
-  border-radius: 8px;
-  width: 350px;
+  border-radius: 10px;
+
+  width: min(750px, 90vw);   /* responsive width */
+  max-height: 85vh;          /* prevent modal from exceeding screen */
+  overflow-y: auto;          /* enable scrolling */
+
+  box-sizing: border-box;
 }

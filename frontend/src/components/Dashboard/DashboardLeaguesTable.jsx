@@ -23,10 +23,17 @@ const DashboardLeaguesTable = ({ leagues, onEdit, onDelete, onManageTeams }) => 
   };
 
   useEffect(() => {
-    const close = () => setOpenMenu(null);
-    document.addEventListener("mousedown", close);
-    return () => document.removeEventListener("mousedown", close);
-  }, []);
+  const close = (e) => {
+    // if clicking one of the menu buttons, do not close immediately
+    if (e.target.closest("[data-menu-button]")) return;
+    if (e.target.closest("[data-menu-popup]")) return;
+
+    setOpenMenu(null);
+  };
+
+  document.addEventListener("mousedown", close);
+  return () => document.removeEventListener("mousedown", close);
+}, []);
 
   // Shared reset for menu buttons — neutralizes any global button CSS
   const menuBtnBase = {
@@ -61,6 +68,7 @@ const DashboardLeaguesTable = ({ leagues, onEdit, onDelete, onManageTeams }) => 
               <td className="py-2.5 px-2 text-gray-500">{league.currentTeamCount}</td>
               <td className="py-2.5 px-2">
                 <button
+                  data-menu-button
                   ref={(el) => (buttonRefs.current[league._id] = el)}
                   className="opacity-0 group-hover:opacity-100 transition-opacity w-6 h-6 flex items-center justify-center rounded-full hover:bg-gray-200 text-gray-400 leading-none"
                   style={{ fontSize: "18px" }}
@@ -76,6 +84,7 @@ const DashboardLeaguesTable = ({ leagues, onEdit, onDelete, onManageTeams }) => 
 
       {openMenu && createPortal(
         <div
+          data-menu-popup
           style={{
             position: "fixed",
             top: openMenu.y + 4,
@@ -90,25 +99,26 @@ const DashboardLeaguesTable = ({ leagues, onEdit, onDelete, onManageTeams }) => 
             transformOrigin: "top right",
             overflow: "hidden",
           }}
-          onMouseDown={(e) => e.stopPropagation()}
+          onClick={(e) => e.stopPropagation()}
         >
           <style>{`@keyframes menuIn { from { opacity:0; transform:scale(0.95); } to { opacity:1; transform:scale(1); } }`}</style>
-          <button
-            style={{ ...menuBtnBase, color: "#374151" }}
-            onMouseEnter={(e) => e.currentTarget.style.background = "#f3f4f6"}
-            onMouseLeave={(e) => e.currentTarget.style.background = "none"}
-            onClick={() => { onEdit(openMenu.league); setOpenMenu(null); }}
-          >
-          <button
-            style={{ ...menuBtnBase, color: "#374151" }}
-            onMouseEnter={(e) => e.currentTarget.style.background = "#f3f4f6"}
-            onMouseLeave={(e) => e.currentTarget.style.background = "none"}
-            onClick={() => { onManageTeams(openMenu.league); setOpenMenu(null); }}
-          >
-            Manage Teams
-          </button>
-            Edit league
-          </button>
+        <button
+          style={{ ...menuBtnBase, color: "#374151" }}
+          onMouseEnter={(e) => e.currentTarget.style.background = "#f3f4f6"}
+          onMouseLeave={(e) => e.currentTarget.style.background = "none"}
+          onClick={() => { onManageTeams(openMenu.league); setOpenMenu(null); }}
+        >
+        Manage Teams
+        </button>
+
+        <button
+          style={{ ...menuBtnBase, color: "#374151" }}
+          onMouseEnter={(e) => e.currentTarget.style.background = "#f3f4f6"}
+          onMouseLeave={(e) => e.currentTarget.style.background = "none"}
+          onClick={() => { onEdit(openMenu.league); setOpenMenu(null); }}
+        >
+        Edit league
+        </button>
           <button
             style={{ ...menuBtnBase, color: "#ef4444" }}
             onMouseEnter={(e) => e.currentTarget.style.background = "#f3f4f6"}
