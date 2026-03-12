@@ -6,7 +6,7 @@ const cookieParser = require("cookie-parser");
 const cors = require("cors");
 const authRouter = require("../routes/auth.route");
 const leagueRouter = require("../routes/leagues.route");
-const teamRouter = require("../routes/team.route");
+const teamRouter = require("../routes/teams.route");
 
 // server constants
 const app = express();

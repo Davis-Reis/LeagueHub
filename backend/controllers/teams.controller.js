@@ -14,7 +14,7 @@
  */
 
 const mongoose = require("mongoose");
-const Team = require("../models/team.model");
+const Team = require("../models/teams.model");
 const League = require("../models/leagues.model");
 
 /**

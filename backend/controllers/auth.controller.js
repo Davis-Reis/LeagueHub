@@ -62,14 +62,11 @@ const signup = async (req, res) => {
       verificationTokenExpiration: Date.now() + 24 * 60 * 60 * 1000,
     });
 
-    // TEMP: bypass email verification during development
-    newUser.isVerified = true;
-
     // save to database
     await newUser.save();
 
     // send verification email
-    //await sendVerificationEmail(newUser.email, verificationToken);
+    await sendVerificationEmail(newUser.email, verificationToken);
 
     // give access to website
     generateTokenAndSetCookie(res, newUser._id);

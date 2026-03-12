@@ -31,7 +31,7 @@ const {
   deleteTeam,
   removePlayerFromTeam,
   updatePlayer,
-} = require("../controllers/team.controller");
+} = require("../controllers/teams.controller");
 
 const router = express.Router();
 

@@ -97,7 +97,9 @@ const Navbar = () => {
             </>
           ) : (
             <>
-              <NavLink onClick={() => navigate("/dashboard")}>Dashboard</NavLink>
+              <NavLink onClick={() => navigate("/dashboard")}>
+                Dashboard
+              </NavLink>
 
               <div
                 style={{
