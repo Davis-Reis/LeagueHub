@@ -6,6 +6,7 @@ const cookieParser = require("cookie-parser");
 const cors = require("cors");
 const authRouter = require("../routes/auth.route");
 const leagueRouter = require("../routes/leagues.route");
+const teamRouter = require("../routes/team.route");
 
 // server constants
 const app = express();
@@ -26,6 +27,7 @@ app.use(
 // routes
 app.use("/api/auth", authRouter);
 app.use("/api/leagues", leagueRouter);
+app.use("/api/teams", teamRouter);
 
 connectDB = async () => {
   try {

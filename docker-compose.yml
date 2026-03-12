@@ -3,7 +3,7 @@ services:
     build: ./backend
     container_name: backend
     ports:
-      - "3000:5000"
+      - "5000:5000"
     volumes:
       - ./backend:/server
       - /server/node_modules
