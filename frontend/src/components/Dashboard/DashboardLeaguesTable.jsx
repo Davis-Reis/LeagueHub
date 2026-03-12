@@ -2,7 +2,7 @@
 import { useState, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 
-const DashboardLeaguesTable = ({ leagues, onEdit, onDelete }) => {
+const DashboardLeaguesTable = ({ leagues, onEdit, onDelete, onManageTeams }) => {
   const [openMenu, setOpenMenu] = useState(null);
   const buttonRefs = useRef({});
 
@@ -99,6 +99,14 @@ const DashboardLeaguesTable = ({ leagues, onEdit, onDelete }) => {
             onMouseLeave={(e) => e.currentTarget.style.background = "none"}
             onClick={() => { onEdit(openMenu.league); setOpenMenu(null); }}
           >
+          <button
+            style={{ ...menuBtnBase, color: "#374151" }}
+            onMouseEnter={(e) => e.currentTarget.style.background = "#f3f4f6"}
+            onMouseLeave={(e) => e.currentTarget.style.background = "none"}
+            onClick={() => { onManageTeams(openMenu.league); setOpenMenu(null); }}
+          >
+            Manage Teams
+          </button>
             Edit league
           </button>
           <button
