@@ -1,8 +1,9 @@
-// List of created leagues made by the user. Displayed in Dashboard page
 import { useState, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
+import { useNavigate } from "react-router-dom";
 
-const DashboardLeaguesTable = ({ leagues, onEdit, onDelete, onManageTeams }) => {
+const DashboardLeaguesTable = ({ leagues, onDelete }) => {
+  const navigate = useNavigate();
   const [openMenu, setOpenMenu] = useState(null);
   const buttonRefs = useRef({});
 
@@ -15,7 +16,6 @@ const DashboardLeaguesTable = ({ leagues, onEdit, onDelete, onManageTeams }) => 
     const rect = btn.getBoundingClientRect();
     setOpenMenu({
       id: league._id,
-      // use viewport-relative coords since portal uses `fixed`
       x: rect.right,
       y: rect.bottom,
       league,
@@ -23,56 +23,153 @@ const DashboardLeaguesTable = ({ leagues, onEdit, onDelete, onManageTeams }) => 
   };
 
   useEffect(() => {
-  const close = (e) => {
-    // if clicking one of the menu buttons, do not close immediately
-    if (e.target.closest("[data-menu-button]")) return;
-    if (e.target.closest("[data-menu-popup]")) return;
+    const close = (e) => {
+      if (e.target.closest("[data-menu-button]")) return;
+      if (e.target.closest("[data-menu-popup]")) return;
+      setOpenMenu(null);
+    };
 
-    setOpenMenu(null);
-  };
+    document.addEventListener("mousedown", close);
+    return () => document.removeEventListener("mousedown", close);
+  }, []);
 
-  document.addEventListener("mousedown", close);
-  return () => document.removeEventListener("mousedown", close);
-}, []);
-
-  // Shared reset for menu buttons — neutralizes any global button CSS
-  const menuBtnBase = {
+  const menuBtnStyle = {
     display: "block",
     width: "100%",
     textAlign: "left",
-    padding: "6px 14px",
-    fontSize: "13px",
-    fontWeight: "400",
-    lineHeight: "1.4",
+    padding: "0.625rem 1rem",
+    fontSize: "0.8rem",
+    fontWeight: "500",
     background: "none",
     border: "none",
     cursor: "pointer",
+    color: "var(--white-dim)",
+    textTransform: "none",
+    letterSpacing: "normal",
+    transition: "background 0.15s, color 0.15s",
   };
 
   return (
     <>
-      <table className="w-full border-collapse text-sm">
+      <table style={{ width: "100%", borderCollapse: "collapse" }}>
         <thead>
-          <tr className="text-xs uppercase tracking-wider text-gray-400">
-            <th className="border-b border-gray-100 pb-2 px-2 text-left font-medium">League Name</th>
-            <th className="border-b border-gray-100 pb-2 px-2 text-left font-medium">Sport</th>
-            <th className="border-b border-gray-100 pb-2 px-2 text-left font-medium">Teams</th>
-            <th className="border-b border-gray-100 pb-2 px-2 w-8"></th>
+          <tr>
+            <th
+              style={{
+                textAlign: "left",
+                padding: "1rem 1.25rem",
+                fontSize: "0.7rem",
+                textTransform: "uppercase",
+                letterSpacing: "0.1em",
+                color: "var(--white-muted)",
+                borderBottom: "1px solid var(--grey)",
+                fontWeight: 500,
+              }}
+            >
+              League Name
+            </th>
+            <th
+              style={{
+                textAlign: "left",
+                padding: "1rem 1.25rem",
+                fontSize: "0.7rem",
+                textTransform: "uppercase",
+                letterSpacing: "0.1em",
+                color: "var(--white-muted)",
+                borderBottom: "1px solid var(--grey)",
+                fontWeight: 500,
+              }}
+            >
+              Sport
+            </th>
+            <th
+              style={{
+                textAlign: "left",
+                padding: "1rem 1.25rem",
+                fontSize: "0.7rem",
+                textTransform: "uppercase",
+                letterSpacing: "0.1em",
+                color: "var(--white-muted)",
+                borderBottom: "1px solid var(--grey)",
+                fontWeight: 500,
+              }}
+            >
+              Teams
+            </th>
+            <th
+              style={{
+                width: "50px",
+                borderBottom: "1px solid var(--grey)",
+              }}
+            ></th>
           </tr>
         </thead>
         <tbody>
           {leagues.map((league) => (
-            <tr key={league._id} className="group hover:bg-gray-50 transition-colors">
-              <td className="py-2.5 px-2">{league.name}</td>
-              <td className="py-2.5 px-2 text-gray-500">{league.sportType}</td>
-              <td className="py-2.5 px-2 text-gray-500">{league.currentTeamCount}</td>
-              <td className="py-2.5 px-2">
+            <tr
+              key={league._id}
+              style={{
+                transition: "background 0.15s",
+                cursor: "pointer",
+              }}
+              onMouseEnter={(e) => (e.currentTarget.style.background = "var(--slate)")}
+              onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}
+              onClick={() => navigate(`/dashboard/league/${league._id}`)}
+            >
+              <td
+                style={{
+                  padding: "1rem 1.25rem",
+                  borderBottom: "1px solid var(--grey)",
+                  color: "var(--white)",
+                  fontWeight: 500,
+                }}
+              >
+                {league.name}
+              </td>
+              <td
+                style={{
+                  padding: "1rem 1.25rem",
+                  borderBottom: "1px solid var(--grey)",
+                  color: "var(--white-dim)",
+                }}
+              >
+                {league.sportType}
+              </td>
+              <td
+                style={{
+                  padding: "1rem 1.25rem",
+                  borderBottom: "1px solid var(--grey)",
+                  color: "var(--green)",
+                  fontWeight: 600,
+                }}
+              >
+                {league.currentTeamCount || 0}
+              </td>
+              <td
+                style={{
+                  padding: "1rem 0.5rem",
+                  borderBottom: "1px solid var(--grey)",
+                }}
+              >
                 <button
                   data-menu-button
                   ref={(el) => (buttonRefs.current[league._id] = el)}
-                  className="opacity-0 group-hover:opacity-100 transition-opacity w-6 h-6 flex items-center justify-center rounded-full hover:bg-gray-200 text-gray-400 leading-none"
-                  style={{ fontSize: "18px" }}
-                  onClick={() => handleMenuToggle(league)}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleMenuToggle(league);
+                  }}
+                  style={{
+                    background: "transparent",
+                    border: "none",
+                    color: "var(--white-muted)",
+                    fontSize: "1.25rem",
+                    cursor: "pointer",
+                    padding: "0.25rem 0.5rem",
+                    lineHeight: 1,
+                    transition: "color 0.15s",
+                  }}
+                  onMouseEnter={(e) => (e.currentTarget.style.color = "var(--white)")}
+                  onMouseLeave={(e) => (e.currentTarget.style.color = "var(--white-muted)")}
                 >
                   ⋮
                 </button>
@@ -82,54 +179,59 @@ const DashboardLeaguesTable = ({ leagues, onEdit, onDelete, onManageTeams }) => 
         </tbody>
       </table>
 
-      {openMenu && createPortal(
-        <div
-          data-menu-popup
-          style={{
-            position: "fixed",
-            top: openMenu.y + 4,
-            left: openMenu.x - 140, // align right edge to button
-            minWidth: "140px",
-            background: "white",
-            border: "1px solid rgba(0,0,0,0.1)",
-            borderRadius: "8px",
-            boxShadow: "0 4px 12px rgba(0,0,0,0.12)",
-            zIndex: 9999,
-            animation: "menuIn 0.08s ease-out",
-            transformOrigin: "top right",
-            overflow: "hidden",
-          }}
-          onClick={(e) => e.stopPropagation()}
-        >
-          <style>{`@keyframes menuIn { from { opacity:0; transform:scale(0.95); } to { opacity:1; transform:scale(1); } }`}</style>
-        <button
-          style={{ ...menuBtnBase, color: "#374151" }}
-          onMouseEnter={(e) => e.currentTarget.style.background = "#f3f4f6"}
-          onMouseLeave={(e) => e.currentTarget.style.background = "none"}
-          onClick={() => { onManageTeams(openMenu.league); setOpenMenu(null); }}
-        >
-        Manage Teams
-        </button>
-
-        <button
-          style={{ ...menuBtnBase, color: "#374151" }}
-          onMouseEnter={(e) => e.currentTarget.style.background = "#f3f4f6"}
-          onMouseLeave={(e) => e.currentTarget.style.background = "none"}
-          onClick={() => { onEdit(openMenu.league); setOpenMenu(null); }}
-        >
-        Edit league
-        </button>
-          <button
-            style={{ ...menuBtnBase, color: "#ef4444" }}
-            onMouseEnter={(e) => e.currentTarget.style.background = "#f3f4f6"}
-            onMouseLeave={(e) => e.currentTarget.style.background = "none"}
-            onClick={() => { onDelete(openMenu.league); setOpenMenu(null); }}
+      {openMenu &&
+        createPortal(
+          <div
+            data-menu-popup
+            style={{
+              position: "fixed",
+              top: openMenu.y + 4,
+              left: openMenu.x - 160,
+              minWidth: "160px",
+              background: "var(--charcoal)",
+              border: "1px solid var(--grey)",
+              boxShadow: "0 8px 24px rgba(0,0,0,0.4)",
+              zIndex: 9999,
+              overflow: "hidden",
+            }}
+            onClick={(e) => e.stopPropagation()}
           >
-            Archive
-          </button>
-        </div>,
-        document.body
-      )}
+            <button
+              style={menuBtnStyle}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.background = "var(--slate)";
+                e.currentTarget.style.color = "var(--white)";
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.background = "none";
+                e.currentTarget.style.color = "var(--white-dim)";
+              }}
+              onClick={() => {
+                navigate(`/dashboard/league/${openMenu.league._id}`);
+                setOpenMenu(null);
+              }}
+            >
+              Open
+            </button>
+
+            <button
+              style={{ ...menuBtnStyle, color: "#ef4444" }}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.background = "rgba(239, 68, 68, 0.1)";
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.background = "none";
+              }}
+              onClick={() => {
+                onDelete(openMenu.league);
+                setOpenMenu(null);
+              }}
+            >
+              Delete
+            </button>
+          </div>,
+          document.body
+        )}
     </>
   );
 };

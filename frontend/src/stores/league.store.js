@@ -1,6 +1,18 @@
+/**
+ * league.store.js
+ * 
+ * Zustand store for league state management.
+ * Handles all league-related operations including:
+ * - Fetching all public leagues
+ * - Fetching leagues created by a specific admin
+ * - Creating, updating, and deleting leagues
+ * - Managing league settings (name, sport type, dates, team limits)
+ */
+
 import { create } from "zustand";
 import { 
   allLeaguesRequest,
+  getLeagueByIdRequest,
   createLeagueRequest,
   updateLeagueRequest,
   deleteLeagueRequest,
@@ -8,11 +20,13 @@ import {
  } from "../apis/league.api";
 
 export const useLeagueStore = create((set) => ({
-  leagues: [],        // array of leagues
-  error: null,
-  isLoading: false,
+  leagues: [],        // Array of league objects
+  error: null,        // Error message if any operation fails
+  isLoading: false,   // Loading state for async operations
 
-  // Fetch all leagues
+  /**
+   * Fetch all public leagues (for browse page)
+   */
   getAllLeagues: async () => {
     set({ error: null });
 
@@ -28,6 +42,20 @@ export const useLeagueStore = create((set) => ({
         leagues: [],
         error: "Failed to fetch leagues",
       });
+    }
+  },
+
+  // Fetch a single league by ID
+  getLeagueById: async (leagueId) => {
+    set({ error: null });
+
+    try {
+      const response = await getLeagueByIdRequest(leagueId);
+      return response.data.league;
+    } catch (error) {
+      const message = error.response?.data?.message || "Failed to fetch league";
+      set({ error: message });
+      throw new Error(message);
     }
   },
 

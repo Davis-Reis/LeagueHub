@@ -16,8 +16,8 @@ const router = express.Router();
 
 router.post("/", verifyToken, requireVerified, createLeague);
 router.get("/", getAllLeagues);
-router.get("/:userId", getAdminLeagues);
-router.get("/:leagueId", getLeagueById);
+router.get("/admin/:userId", getAdminLeagues);
+router.get("/league/:leagueId", getLeagueById);
 router.patch(
   "/:leagueId",
   verifyToken,

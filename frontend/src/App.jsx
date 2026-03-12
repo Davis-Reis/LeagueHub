@@ -11,6 +11,9 @@ import { useAuthStore } from "./stores/auth.store";
 import LandingPage from "./pages/LandingPage/LandingPage";
 import DashboardPage from "./pages/DashboardPage/DashboardPage";
 import LeaguesPage from "./pages/LeaguesPage/LeaguesPage";
+import LeaguePreviewPage from "./pages/LeaguePreviewPage/LeaguePreviewPage";
+import LeagueDetailPage from "./pages/LeagueDetailPage/LeagueDetailPage";
+import TeamDetailPage from "./pages/TeamDetailPage/TeamDetailPage";
 
 const VerifyEmailRoute = ({ children }) => {
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
@@ -98,12 +101,39 @@ function App() {
             </ProtectedRoute>
           }
         />
+
+        <Route
+          path="/dashboard/league/:leagueId"
+          element={
+            <ProtectedRoute>
+              <LeagueDetailPage />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/dashboard/league/:leagueId/team/:teamId"
+          element={
+            <ProtectedRoute>
+              <TeamDetailPage />
+            </ProtectedRoute>
+          }
+        />
         
         <Route
           path="/leagues"
           element={
             <ProtectedRoute>
               <LeaguesPage />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/leagues/:leagueId"
+          element={
+            <ProtectedRoute>
+              <LeaguePreviewPage />
             </ProtectedRoute>
           }
         />

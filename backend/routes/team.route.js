@@ -1,14 +1,36 @@
+/**
+ * team.route.js
+ * 
+ * Express router for team-related API endpoints.
+ * All routes require authentication (verifyToken) and email verification (requireVerified).
+ * 
+ * Routes:
+ * POST   /league/:leagueId           - Create a new team (admin only)
+ * GET    /league/:leagueId           - Get all teams in a league
+ * GET    /:teamId                    - Get a single team by ID
+ * PUT    /:teamId                    - Update team info (name, coach)
+ * DELETE /:teamId                    - Delete a team
+ * POST   /:teamId/players            - Add a player to team roster
+ * PUT    /:teamId/players/:playerId  - Update player information
+ * DELETE /:teamId/players/:playerId  - Remove player from roster
+ */
+
 const express = require("express");
 
 const { verifyToken } = require("../middlewares/verifyToken");
 const { requireVerified } = require("../middlewares/requireVerified");
 const { verifyLeagueRole } = require("../middlewares/verifyLeagueRole");
 
-// controller functions
+// Controller functions for team operations
 const {
   addTeam,
   addPlayerToTeam,
   getLeagueTeams,
+  getTeamById,
+  updateTeam,
+  deleteTeam,
+  removePlayerFromTeam,
+  updatePlayer,
 } = require("../controllers/team.controller");
 
 const router = express.Router();
@@ -31,12 +53,52 @@ router.get(
   getLeagueTeams
 );
 
+//Get a single team by ID
+router.get(
+  "/:teamId",
+  verifyToken,
+  requireVerified,
+  getTeamById
+);
+
+//Update a team
+router.put(
+  "/:teamId",
+  verifyToken,
+  requireVerified,
+  updateTeam
+);
+
+//Delete a team
+router.delete(
+  "/:teamId",
+  verifyToken,
+  requireVerified,
+  deleteTeam
+);
+
 //Add a player to a team roster
 router.post(
   "/:teamId/players",
   verifyToken,
   requireVerified,
   addPlayerToTeam
+);
+
+//Update a player
+router.put(
+  "/:teamId/players/:playerId",
+  verifyToken,
+  requireVerified,
+  updatePlayer
+);
+
+//Remove a player from a team
+router.delete(
+  "/:teamId/players/:playerId",
+  verifyToken,
+  requireVerified,
+  removePlayerFromTeam
 );
 
 module.exports = router;

@@ -1,7 +1,6 @@
 import { useState } from "react";
-import styles from "./SignupPage.module.css";
 import { useAuthStore } from "../../stores/auth.store";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, Link } from "react-router-dom";
 
 const SignupPage = () => {
   const signup = useAuthStore((state) => state.signup);
@@ -22,9 +21,7 @@ const SignupPage = () => {
 
     try {
       await signup(form);
-
       navigate("/verify-email");
-      console.log("Signup successful");
     } catch (error) {
       console.log("Signup failed");
     }
@@ -38,56 +35,235 @@ const SignupPage = () => {
   };
 
   return (
-    <div className={styles.container}>
-      <h1 className={styles.title}>Sign Up</h1>
-      <form onSubmit={handleSignup}>
-        <label>
-          First Name
-          <input
-            type="text"
-            name="firstName"
-            value={form.firstName}
-            onChange={handleChange}
-          ></input>
-        </label>
+    <div
+      style={{
+        minHeight: "100vh",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        padding: "2rem",
+        background: "var(--black)",
+      }}
+    >
+      {/* Background decoration */}
+      <div
+        style={{
+          position: "fixed",
+          top: "10%",
+          right: "10%",
+          fontFamily: "'Bebas Neue', sans-serif",
+          fontSize: "30rem",
+          color: "var(--green)",
+          opacity: 0.03,
+          pointerEvents: "none",
+          userSelect: "none",
+          lineHeight: 0.8,
+        }}
+      >
+        01
+      </div>
 
-        <label>
-          Last Name
-          <input
-            type="text"
-            name="lastName"
-            value={form.lastName}
-            onChange={handleChange}
-          ></input>
-        </label>
+      <div
+        style={{
+          width: "100%",
+          maxWidth: "420px",
+          position: "relative",
+          zIndex: 1,
+        }}
+      >
+        {/* Logo */}
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: "0.75rem",
+            marginBottom: "3rem",
+            cursor: "pointer",
+          }}
+          onClick={() => navigate("/")}
+        >
+          <div
+            style={{
+              width: "8px",
+              height: "24px",
+              background: "var(--green)",
+            }}
+          />
+          <span
+            style={{
+              fontFamily: "'Bebas Neue', sans-serif",
+              fontSize: "1.5rem",
+              letterSpacing: "0.05em",
+            }}
+          >
+            LEAGUEHUB
+          </span>
+        </div>
 
-        <label>
-          Email
-          <input
-            type="email"
-            name="email"
-            value={form.email}
-            onChange={handleChange}
-          ></input>
-        </label>
+        {/* Header */}
+        <div style={{ marginBottom: "2rem" }}>
+          <h1
+            style={{
+              fontFamily: "'Bebas Neue', sans-serif",
+              fontSize: "3rem",
+              marginBottom: "0.5rem",
+            }}
+          >
+            CREATE <span style={{ color: "var(--green)" }}>ACCOUNT</span>
+          </h1>
+          <p style={{ color: "var(--white-dim)" }}>
+            Join thousands of leagues already on LeagueHub
+          </p>
+        </div>
 
-        <label>
-          Password
-          <input
-            type="password"
-            name="password"
-            value={form.password}
-            onChange={handleChange}
-          ></input>
-        </label>
+        {/* Form */}
+        <form onSubmit={handleSignup}>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1rem", marginBottom: "1rem" }}>
+            <div>
+              <label
+                style={{
+                  display: "block",
+                  fontSize: "0.75rem",
+                  textTransform: "uppercase",
+                  letterSpacing: "0.1em",
+                  color: "var(--white-muted)",
+                  marginBottom: "0.5rem",
+                }}
+              >
+                First Name
+              </label>
+              <input
+                type="text"
+                name="firstName"
+                value={form.firstName}
+                onChange={handleChange}
+                required
+                style={{ width: "100%" }}
+              />
+            </div>
 
-        {error && <p className={styles.error}>{error}</p>}
+            <div>
+              <label
+                style={{
+                  display: "block",
+                  fontSize: "0.75rem",
+                  textTransform: "uppercase",
+                  letterSpacing: "0.1em",
+                  color: "var(--white-muted)",
+                  marginBottom: "0.5rem",
+                }}
+              >
+                Last Name
+              </label>
+              <input
+                type="text"
+                name="lastName"
+                value={form.lastName}
+                onChange={handleChange}
+                required
+                style={{ width: "100%" }}
+              />
+            </div>
+          </div>
 
-        <button type="submit" disabled={isLoading}>
-          {" "}
-          {isLoading ? "Signing up..." : "Sign up"}
-        </button>
-      </form>
+          <div style={{ marginBottom: "1rem" }}>
+            <label
+              style={{
+                display: "block",
+                fontSize: "0.75rem",
+                textTransform: "uppercase",
+                letterSpacing: "0.1em",
+                color: "var(--white-muted)",
+                marginBottom: "0.5rem",
+              }}
+            >
+              Email
+            </label>
+            <input
+              type="email"
+              name="email"
+              value={form.email}
+              onChange={handleChange}
+              required
+              style={{ width: "100%" }}
+            />
+          </div>
+
+          <div style={{ marginBottom: "1.5rem" }}>
+            <label
+              style={{
+                display: "block",
+                fontSize: "0.75rem",
+                textTransform: "uppercase",
+                letterSpacing: "0.1em",
+                color: "var(--white-muted)",
+                marginBottom: "0.5rem",
+              }}
+            >
+              Password
+            </label>
+            <input
+              type="password"
+              name="password"
+              value={form.password}
+              onChange={handleChange}
+              required
+              style={{ width: "100%" }}
+            />
+          </div>
+
+          {error && (
+            <p
+              style={{
+                color: "#ef4444",
+                fontSize: "0.875rem",
+                marginBottom: "1rem",
+                padding: "0.75rem",
+                background: "rgba(239, 68, 68, 0.1)",
+                border: "1px solid rgba(239, 68, 68, 0.3)",
+              }}
+            >
+              {error}
+            </p>
+          )}
+
+          <button
+            type="submit"
+            disabled={isLoading}
+            className="primary"
+            style={{
+              width: "100%",
+              padding: "1rem",
+              fontSize: "0.875rem",
+              opacity: isLoading ? 0.7 : 1,
+            }}
+          >
+            {isLoading ? "Creating Account..." : "Sign Up"}
+          </button>
+        </form>
+
+        {/* Footer */}
+        <p
+          style={{
+            textAlign: "center",
+            marginTop: "2rem",
+            color: "var(--white-muted)",
+            fontSize: "0.875rem",
+          }}
+        >
+          Already have an account?{" "}
+          <Link
+            to="/login"
+            style={{
+              color: "var(--green)",
+              textDecoration: "none",
+              fontWeight: 600,
+            }}
+          >
+            Log in
+          </Link>
+        </p>
+      </div>
     </div>
   );
 };
