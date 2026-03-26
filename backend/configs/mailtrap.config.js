@@ -4,13 +4,14 @@ const dotenv = require("dotenv");
 dotenv.config();
 
 const TOKEN = process.env.MAILTRAP_TOKEN;
+const INBOX_ID = process.env.MAILTRAP_INBOX_ID;
 
 const mailtrapClient = new MailtrapClient({
   token: TOKEN,
   sandbox: true,
-  testInboxId: [TOKEN], // Go to your MailTrap account >
-                        // Sandboxes > API > CTRL F/CMD F "testinboxid"
-                        // > copy the number in front and paste here
+  testInboxId: INBOX_ID, // Go to your MailTrap account >
+  // Sandboxes > API > CTRL F/CMD F "testInboxid"
+  // > copy the number in front and paste here
 });
 
 const sender = {
