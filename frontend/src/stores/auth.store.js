@@ -72,7 +72,12 @@ export const useAuthStore = create((set) => ({
     try {
       await logoutRequest();
     } finally {
-      set({ user: null, isAuthenticated: false, isLoading: false });
+      set({
+        user: null,
+        isAuthenticated: false,
+        isLoading: false,
+        hasCheckedAuth: true,
+      });
     }
   },
 

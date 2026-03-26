@@ -1,6 +1,6 @@
 /**
  * TeamDetailPage.jsx
- * 
+ *
  * Admin dashboard page for managing a specific team within a league.
  * Provides functionality to:
  * - View team statistics (player count, coach, status)
@@ -8,7 +8,7 @@
  * - Assign or update the team's head coach
  * - Edit team name and settings
  * - Delete the team
- * 
+ *
  * Accessible only to authenticated admin users.
  * Route: /dashboard/league/:leagueId/team/:teamId
  */
@@ -71,8 +71,16 @@ const TeamDetailPage = () => {
   const [showEditTeam, setShowEditTeam] = useState(false);
   const [showEditPlayer, setShowEditPlayer] = useState(null);
   const [showAssignCoach, setShowAssignCoach] = useState(false);
-  const [playerForm, setPlayerForm] = useState({ name: "", jerseyNumber: "", contactInfo: "" });
-  const [editPlayerForm, setEditPlayerForm] = useState({ name: "", jerseyNumber: "", contactInfo: "" });
+  const [playerForm, setPlayerForm] = useState({
+    name: "",
+    jerseyNumber: "",
+    contactInfo: "",
+  });
+  const [editPlayerForm, setEditPlayerForm] = useState({
+    name: "",
+    jerseyNumber: "",
+    contactInfo: "",
+  });
   const [teamNameEdit, setTeamNameEdit] = useState("");
   const [coachName, setCoachName] = useState("");
   const [league, setLeague] = useState(null);
@@ -81,7 +89,14 @@ const TeamDetailPage = () => {
 
   const { getLeagueById } = useLeagueStore();
 
-  const { getTeamById, addPlayerToTeam, updateTeam, removePlayerFromTeam, updatePlayer, deleteTeam } = useTeamStore(
+  const {
+    getTeamById,
+    addPlayerToTeam,
+    updateTeam,
+    removePlayerFromTeam,
+    updatePlayer,
+    deleteTeam,
+  } = useTeamStore(
     useShallow((state) => ({
       getTeamById: state.getTeamById,
       addPlayerToTeam: state.addPlayerToTeam,
@@ -89,7 +104,7 @@ const TeamDetailPage = () => {
       removePlayerFromTeam: state.removePlayerFromTeam,
       updatePlayer: state.updatePlayer,
       deleteTeam: state.deleteTeam,
-    }))
+    })),
   );
 
   const fetchData = async () => {
@@ -105,7 +120,7 @@ const TeamDetailPage = () => {
       setCoachName(teamData.coach || "");
     } catch (error) {
       toast.error("Failed to load team");
-      navigate(`/dashboard/league/${leagueId}`);
+      navigate(`/dashboard/leagues/${leagueId}`);
     } finally {
       setLoading(false);
     }
@@ -209,12 +224,16 @@ const TeamDetailPage = () => {
   };
 
   const handleDeleteTeam = async () => {
-    if (confirm(`Delete "${team.name}"? This will remove all players and cannot be undone.`)) {
+    if (
+      confirm(
+        `Delete "${team.name}"? This will remove all players and cannot be undone.`,
+      )
+    ) {
       try {
         if (deleteTeam) {
           await deleteTeam(teamId);
           toast.success("Team deleted");
-          navigate(`/dashboard/league/${leagueId}`);
+          navigate(`/dashboard/leagues/${leagueId}`);
         } else {
           toast.info("Delete team feature coming soon");
         }
@@ -300,7 +319,7 @@ const TeamDetailPage = () => {
         >
           <button
             style={backButtonStyle}
-            onClick={() => navigate(`/dashboard/league/${leagueId}`)}
+            onClick={() => navigate(`/dashboard/leagues/${leagueId}`)}
             onMouseEnter={(e) => {
               e.currentTarget.style.borderColor = "var(--green)";
               e.currentTarget.style.color = "var(--green)";
@@ -330,7 +349,7 @@ const TeamDetailPage = () => {
             <span style={{ color: "var(--white-muted)" }}>/</span>
             <span
               style={{ color: "var(--white-muted)", cursor: "pointer" }}
-              onClick={() => navigate(`/dashboard/league/${leagueId}`)}
+              onClick={() => navigate(`/dashboard/leagues/${leagueId}`)}
             >
               {league.name}
             </span>
@@ -453,8 +472,12 @@ const TeamDetailPage = () => {
               transition: "border-color 0.15s",
             }}
             onClick={() => setShowAssignCoach(true)}
-            onMouseEnter={(e) => (e.currentTarget.style.borderColor = "var(--green)")}
-            onMouseLeave={(e) => (e.currentTarget.style.borderColor = "var(--grey)")}
+            onMouseEnter={(e) =>
+              (e.currentTarget.style.borderColor = "var(--green)")
+            }
+            onMouseLeave={(e) =>
+              (e.currentTarget.style.borderColor = "var(--grey)")
+            }
           >
             <div
               style={{
@@ -469,7 +492,9 @@ const TeamDetailPage = () => {
               }}
             >
               Coach
-              <span style={{ fontSize: "0.65rem", color: "var(--green)" }}>Click to edit</span>
+              <span style={{ fontSize: "0.65rem", color: "var(--green)" }}>
+                Click to edit
+              </span>
             </div>
             <div
               style={{
@@ -560,10 +585,15 @@ const TeamDetailPage = () => {
               >
                 00
               </div>
-              <p style={{ color: "var(--white-muted)", marginBottom: "1.5rem" }}>
+              <p
+                style={{ color: "var(--white-muted)", marginBottom: "1.5rem" }}
+              >
                 No players on this team yet.
               </p>
-              <button className="primary" onClick={() => setShowAddPlayer(true)}>
+              <button
+                className="primary"
+                onClick={() => setShowAddPlayer(true)}
+              >
                 Add First Player
               </button>
             </div>
@@ -636,13 +666,20 @@ const TeamDetailPage = () => {
                   <tr
                     key={player._id}
                     style={{ transition: "background 0.15s" }}
-                    onMouseEnter={(e) => (e.currentTarget.style.background = "var(--slate)")}
-                    onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}
+                    onMouseEnter={(e) =>
+                      (e.currentTarget.style.background = "var(--slate)")
+                    }
+                    onMouseLeave={(e) =>
+                      (e.currentTarget.style.background = "transparent")
+                    }
                   >
                     <td
                       style={{
                         padding: "1rem 1.5rem",
-                        borderBottom: index < team.players.length - 1 ? "1px solid var(--grey)" : "none",
+                        borderBottom:
+                          index < team.players.length - 1
+                            ? "1px solid var(--grey)"
+                            : "none",
                         fontFamily: "'Bebas Neue', sans-serif",
                         fontSize: "1.5rem",
                         color: "var(--green)",
@@ -653,7 +690,10 @@ const TeamDetailPage = () => {
                     <td
                       style={{
                         padding: "1rem 1.5rem",
-                        borderBottom: index < team.players.length - 1 ? "1px solid var(--grey)" : "none",
+                        borderBottom:
+                          index < team.players.length - 1
+                            ? "1px solid var(--grey)"
+                            : "none",
                         fontWeight: 500,
                       }}
                     >
@@ -662,7 +702,10 @@ const TeamDetailPage = () => {
                     <td
                       style={{
                         padding: "1rem 1.5rem",
-                        borderBottom: index < team.players.length - 1 ? "1px solid var(--grey)" : "none",
+                        borderBottom:
+                          index < team.players.length - 1
+                            ? "1px solid var(--grey)"
+                            : "none",
                         color: "var(--white-dim)",
                       }}
                     >
@@ -671,7 +714,10 @@ const TeamDetailPage = () => {
                     <td
                       style={{
                         padding: "1rem 1.5rem",
-                        borderBottom: index < team.players.length - 1 ? "1px solid var(--grey)" : "none",
+                        borderBottom:
+                          index < team.players.length - 1
+                            ? "1px solid var(--grey)"
+                            : "none",
                         textAlign: "right",
                       }}
                     >
@@ -686,8 +732,12 @@ const TeamDetailPage = () => {
                           marginRight: "0.5rem",
                         }}
                         onClick={() => openEditPlayer(player)}
-                        onMouseEnter={(e) => (e.currentTarget.style.color = "var(--green)")}
-                        onMouseLeave={(e) => (e.currentTarget.style.color = "var(--white-muted)")}
+                        onMouseEnter={(e) =>
+                          (e.currentTarget.style.color = "var(--green)")
+                        }
+                        onMouseLeave={(e) =>
+                          (e.currentTarget.style.color = "var(--white-muted)")
+                        }
                       >
                         Edit
                       </button>
@@ -700,9 +750,15 @@ const TeamDetailPage = () => {
                           padding: "0.25rem 0.5rem",
                           fontSize: "0.8rem",
                         }}
-                        onClick={() => handleRemovePlayer(player._id, player.name)}
-                        onMouseEnter={(e) => (e.currentTarget.style.color = "#ef4444")}
-                        onMouseLeave={(e) => (e.currentTarget.style.color = "var(--white-muted)")}
+                        onClick={() =>
+                          handleRemovePlayer(player._id, player.name)
+                        }
+                        onMouseEnter={(e) =>
+                          (e.currentTarget.style.color = "#ef4444")
+                        }
+                        onMouseLeave={(e) =>
+                          (e.currentTarget.style.color = "var(--white-muted)")
+                        }
                       >
                         Remove
                       </button>
@@ -736,7 +792,9 @@ const TeamDetailPage = () => {
                   type="text"
                   placeholder="Enter player name"
                   value={playerForm.name}
-                  onChange={(e) => setPlayerForm({ ...playerForm, name: e.target.value })}
+                  onChange={(e) =>
+                    setPlayerForm({ ...playerForm, name: e.target.value })
+                  }
                   style={{ width: "100%" }}
                   autoFocus
                 />
@@ -748,7 +806,12 @@ const TeamDetailPage = () => {
                   type="number"
                   placeholder="#"
                   value={playerForm.jerseyNumber}
-                  onChange={(e) => setPlayerForm({ ...playerForm, jerseyNumber: e.target.value })}
+                  onChange={(e) =>
+                    setPlayerForm({
+                      ...playerForm,
+                      jerseyNumber: e.target.value,
+                    })
+                  }
                   style={{ width: "100%" }}
                 />
               </div>
@@ -759,12 +822,23 @@ const TeamDetailPage = () => {
                   type="text"
                   placeholder="Email or phone"
                   value={playerForm.contactInfo}
-                  onChange={(e) => setPlayerForm({ ...playerForm, contactInfo: e.target.value })}
+                  onChange={(e) =>
+                    setPlayerForm({
+                      ...playerForm,
+                      contactInfo: e.target.value,
+                    })
+                  }
                   style={{ width: "100%" }}
                 />
               </div>
 
-              <div style={{ display: "flex", gap: "1rem", justifyContent: "flex-end" }}>
+              <div
+                style={{
+                  display: "flex",
+                  gap: "1rem",
+                  justifyContent: "flex-end",
+                }}
+              >
                 <button
                   type="button"
                   onClick={() => setShowAddPlayer(false)}
@@ -773,7 +847,11 @@ const TeamDetailPage = () => {
                 >
                   Cancel
                 </button>
-                <button type="submit" className="primary" style={{ padding: "0.75rem 1.5rem" }}>
+                <button
+                  type="submit"
+                  className="primary"
+                  style={{ padding: "0.75rem 1.5rem" }}
+                >
                   Add Player
                 </button>
               </div>
@@ -802,7 +880,12 @@ const TeamDetailPage = () => {
                 <input
                   type="text"
                   value={editPlayerForm.name}
-                  onChange={(e) => setEditPlayerForm({ ...editPlayerForm, name: e.target.value })}
+                  onChange={(e) =>
+                    setEditPlayerForm({
+                      ...editPlayerForm,
+                      name: e.target.value,
+                    })
+                  }
                   style={{ width: "100%" }}
                 />
               </div>
@@ -812,7 +895,12 @@ const TeamDetailPage = () => {
                 <input
                   type="number"
                   value={editPlayerForm.jerseyNumber}
-                  onChange={(e) => setEditPlayerForm({ ...editPlayerForm, jerseyNumber: e.target.value })}
+                  onChange={(e) =>
+                    setEditPlayerForm({
+                      ...editPlayerForm,
+                      jerseyNumber: e.target.value,
+                    })
+                  }
                   style={{ width: "100%" }}
                 />
               </div>
@@ -822,12 +910,23 @@ const TeamDetailPage = () => {
                 <input
                   type="text"
                   value={editPlayerForm.contactInfo}
-                  onChange={(e) => setEditPlayerForm({ ...editPlayerForm, contactInfo: e.target.value })}
+                  onChange={(e) =>
+                    setEditPlayerForm({
+                      ...editPlayerForm,
+                      contactInfo: e.target.value,
+                    })
+                  }
                   style={{ width: "100%" }}
                 />
               </div>
 
-              <div style={{ display: "flex", gap: "1rem", justifyContent: "flex-end" }}>
+              <div
+                style={{
+                  display: "flex",
+                  gap: "1rem",
+                  justifyContent: "flex-end",
+                }}
+              >
                 <button
                   type="button"
                   onClick={() => setShowEditPlayer(null)}
@@ -836,7 +935,11 @@ const TeamDetailPage = () => {
                 >
                   Cancel
                 </button>
-                <button type="submit" className="primary" style={{ padding: "0.75rem 1.5rem" }}>
+                <button
+                  type="submit"
+                  className="primary"
+                  style={{ padding: "0.75rem 1.5rem" }}
+                >
                   Save Changes
                 </button>
               </div>
@@ -870,12 +973,24 @@ const TeamDetailPage = () => {
                   style={{ width: "100%" }}
                   autoFocus
                 />
-                <p style={{ fontSize: "0.75rem", color: "var(--white-muted)", marginTop: "0.5rem" }}>
+                <p
+                  style={{
+                    fontSize: "0.75rem",
+                    color: "var(--white-muted)",
+                    marginTop: "0.5rem",
+                  }}
+                >
                   Leave blank and save to remove the current coach.
                 </p>
               </div>
 
-              <div style={{ display: "flex", gap: "1rem", justifyContent: "flex-end" }}>
+              <div
+                style={{
+                  display: "flex",
+                  gap: "1rem",
+                  justifyContent: "flex-end",
+                }}
+              >
                 <button
                   type="button"
                   onClick={() => setShowAssignCoach(false)}
@@ -884,7 +999,11 @@ const TeamDetailPage = () => {
                 >
                   Cancel
                 </button>
-                <button type="submit" className="primary" style={{ padding: "0.75rem 1.5rem" }}>
+                <button
+                  type="submit"
+                  className="primary"
+                  style={{ padding: "0.75rem 1.5rem" }}
+                >
                   {coachName.trim() ? "Assign Coach" : "Remove Coach"}
                 </button>
               </div>
@@ -907,7 +1026,13 @@ const TeamDetailPage = () => {
               TEAM <span style={{ color: "var(--green)" }}>SETTINGS</span>
             </h2>
 
-            <div style={{ display: "flex", flexDirection: "column", gap: "0.75rem" }}>
+            <div
+              style={{
+                display: "flex",
+                flexDirection: "column",
+                gap: "0.75rem",
+              }}
+            >
               <button
                 className="outline"
                 style={{
@@ -922,12 +1047,27 @@ const TeamDetailPage = () => {
                   setShowEditTeam(true);
                 }}
               >
-                <div style={{ width: "24px", display: "flex", justifyContent: "center" }}>
+                <div
+                  style={{
+                    width: "24px",
+                    display: "flex",
+                    justifyContent: "center",
+                  }}
+                >
                   <Icon name="edit" size={20} color="var(--green)" />
                 </div>
                 <div>
-                  <div style={{ fontWeight: 600, marginBottom: "0.25rem" }}>Edit Team Name</div>
-                  <div style={{ fontSize: "0.8rem", color: "var(--white-muted)", textTransform: "none", letterSpacing: "normal" }}>
+                  <div style={{ fontWeight: 600, marginBottom: "0.25rem" }}>
+                    Edit Team Name
+                  </div>
+                  <div
+                    style={{
+                      fontSize: "0.8rem",
+                      color: "var(--white-muted)",
+                      textTransform: "none",
+                      letterSpacing: "normal",
+                    }}
+                  >
                     Change the team's display name
                   </div>
                 </div>
@@ -947,12 +1087,27 @@ const TeamDetailPage = () => {
                   setShowAddPlayer(true);
                 }}
               >
-                <div style={{ width: "24px", display: "flex", justifyContent: "center" }}>
+                <div
+                  style={{
+                    width: "24px",
+                    display: "flex",
+                    justifyContent: "center",
+                  }}
+                >
                   <Icon name="userPlus" size={20} color="var(--green)" />
                 </div>
                 <div>
-                  <div style={{ fontWeight: 600, marginBottom: "0.25rem" }}>Add Players</div>
-                  <div style={{ fontSize: "0.8rem", color: "var(--white-muted)", textTransform: "none", letterSpacing: "normal" }}>
+                  <div style={{ fontWeight: 600, marginBottom: "0.25rem" }}>
+                    Add Players
+                  </div>
+                  <div
+                    style={{
+                      fontSize: "0.8rem",
+                      color: "var(--white-muted)",
+                      textTransform: "none",
+                      letterSpacing: "normal",
+                    }}
+                  >
                     Add new players to the roster
                   </div>
                 </div>
@@ -972,12 +1127,27 @@ const TeamDetailPage = () => {
                   setShowAssignCoach(true);
                 }}
               >
-                <div style={{ width: "24px", display: "flex", justifyContent: "center" }}>
+                <div
+                  style={{
+                    width: "24px",
+                    display: "flex",
+                    justifyContent: "center",
+                  }}
+                >
                   <Icon name="award" size={20} color="var(--green)" />
                 </div>
                 <div>
-                  <div style={{ fontWeight: 600, marginBottom: "0.25rem" }}>Assign Coach</div>
-                  <div style={{ fontSize: "0.8rem", color: "var(--white-muted)", textTransform: "none", letterSpacing: "normal" }}>
+                  <div style={{ fontWeight: 600, marginBottom: "0.25rem" }}>
+                    Assign Coach
+                  </div>
+                  <div
+                    style={{
+                      fontSize: "0.8rem",
+                      color: "var(--white-muted)",
+                      textTransform: "none",
+                      letterSpacing: "normal",
+                    }}
+                  >
                     Set or change the team's head coach
                   </div>
                 </div>
@@ -994,12 +1164,27 @@ const TeamDetailPage = () => {
                 }}
                 onClick={() => toast.info("Send invites feature coming soon")}
               >
-                <div style={{ width: "24px", display: "flex", justifyContent: "center" }}>
+                <div
+                  style={{
+                    width: "24px",
+                    display: "flex",
+                    justifyContent: "center",
+                  }}
+                >
                   <Icon name="mail" size={20} color="var(--green)" />
                 </div>
                 <div>
-                  <div style={{ fontWeight: 600, marginBottom: "0.25rem" }}>Send Invites</div>
-                  <div style={{ fontSize: "0.8rem", color: "var(--white-muted)", textTransform: "none", letterSpacing: "normal" }}>
+                  <div style={{ fontWeight: 600, marginBottom: "0.25rem" }}>
+                    Send Invites
+                  </div>
+                  <div
+                    style={{
+                      fontSize: "0.8rem",
+                      color: "var(--white-muted)",
+                      textTransform: "none",
+                      letterSpacing: "normal",
+                    }}
+                  >
                     Invite players via email link
                   </div>
                 </div>
@@ -1022,19 +1207,40 @@ const TeamDetailPage = () => {
                   handleDeleteTeam();
                 }}
               >
-                <div style={{ width: "24px", display: "flex", justifyContent: "center" }}>
+                <div
+                  style={{
+                    width: "24px",
+                    display: "flex",
+                    justifyContent: "center",
+                  }}
+                >
                   <Icon name="trash" size={20} color="#ef4444" />
                 </div>
                 <div>
-                  <div style={{ fontWeight: 600, marginBottom: "0.25rem" }}>Delete Team</div>
-                  <div style={{ fontSize: "0.8rem", color: "var(--white-muted)", textTransform: "none", letterSpacing: "normal" }}>
+                  <div style={{ fontWeight: 600, marginBottom: "0.25rem" }}>
+                    Delete Team
+                  </div>
+                  <div
+                    style={{
+                      fontSize: "0.8rem",
+                      color: "var(--white-muted)",
+                      textTransform: "none",
+                      letterSpacing: "normal",
+                    }}
+                  >
                     Permanently remove this team
                   </div>
                 </div>
               </button>
             </div>
 
-            <div style={{ marginTop: "1.5rem", display: "flex", justifyContent: "flex-end" }}>
+            <div
+              style={{
+                marginTop: "1.5rem",
+                display: "flex",
+                justifyContent: "flex-end",
+              }}
+            >
               <button
                 type="button"
                 onClick={() => setShowConfig(false)}
@@ -1073,7 +1279,13 @@ const TeamDetailPage = () => {
                 />
               </div>
 
-              <div style={{ display: "flex", gap: "1rem", justifyContent: "flex-end" }}>
+              <div
+                style={{
+                  display: "flex",
+                  gap: "1rem",
+                  justifyContent: "flex-end",
+                }}
+              >
                 <button
                   type="button"
                   onClick={() => setShowEditTeam(false)}
@@ -1082,7 +1294,11 @@ const TeamDetailPage = () => {
                 >
                   Cancel
                 </button>
-                <button type="submit" className="primary" style={{ padding: "0.75rem 1.5rem" }}>
+                <button
+                  type="submit"
+                  className="primary"
+                  style={{ padding: "0.75rem 1.5rem" }}
+                >
                   Save Changes
                 </button>
               </div>

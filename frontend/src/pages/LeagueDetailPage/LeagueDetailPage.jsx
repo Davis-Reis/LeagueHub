@@ -1,13 +1,13 @@
 /**
  * LeagueDetailPage.jsx
- * 
+ *
  * Admin dashboard page for managing a specific league.
  * Provides functionality to:
  * - View league statistics (teams, players, season dates)
  * - Create and manage teams within the league
  * - Edit league settings (name, sport type, dates, team limits)
  * - Delete the league
- * 
+ *
  * Accessible only to authenticated admin users.
  * Route: /dashboard/league/:leagueId
  */
@@ -38,9 +38,7 @@ const Icon = ({ name, size = 20, color = "currentColor" }) => {
     calendar: (
       <path d="M19 4H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zM16 2v4M8 2v4M3 10h18" />
     ),
-    megaphone: (
-      <path d="M3 11l18-5v12L3 13v-2zM11.6 16.8a3 3 0 1 1-5.8-1.6" />
-    ),
+    megaphone: <path d="M3 11l18-5v12L3 13v-2zM11.6 16.8a3 3 0 1 1-5.8-1.6" />,
     trash: (
       <path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M10 11v6M14 11v6" />
     ),
@@ -71,14 +69,14 @@ const LeagueDetailPage = () => {
   const navigate = useNavigate();
 
   // ============ Modal visibility states ============
-  const [showCreateTeam, setShowCreateTeam] = useState(false);   // Create team modal
-  const [showConfig, setShowConfig] = useState(false);           // Settings menu modal
-  const [showEditLeague, setShowEditLeague] = useState(false);   // Edit league form modal
+  const [showCreateTeam, setShowCreateTeam] = useState(false); // Create team modal
+  const [showConfig, setShowConfig] = useState(false); // Settings menu modal
+  const [showEditLeague, setShowEditLeague] = useState(false); // Edit league form modal
 
   // ============ Form data states ============
-  const [teamName, setTeamName] = useState("");                  // New team name input
-  const [league, setLeague] = useState(null);                    // Current league data
-  const [loading, setLoading] = useState(true);                  // Loading state for initial fetch
+  const [teamName, setTeamName] = useState(""); // New team name input
+  const [league, setLeague] = useState(null); // Current league data
+  const [loading, setLoading] = useState(true); // Loading state for initial fetch
 
   // Form state for editing league - initialized when league data loads
   const [editForm, setEditForm] = useState({
@@ -91,7 +89,8 @@ const LeagueDetailPage = () => {
 
   // ============ Store hooks ============
   // Get league-related functions from the league store
-  const { getLeagueById, updateLeague, deleteLeague } = useLeagueStore();
+  const { getLeagueById, updateLeague, deleteLeague, generateLeagueSchedule } =
+    useLeagueStore();
 
   // Get team-related state and functions from the team store
   // useShallow prevents unnecessary re-renders when unrelated state changes
@@ -100,7 +99,7 @@ const LeagueDetailPage = () => {
       teams: state.teams,
       getLeagueTeams: state.getLeagueTeams,
       createTeam: state.createTeam,
-    }))
+    })),
   );
 
   /**
@@ -110,21 +109,25 @@ const LeagueDetailPage = () => {
   const fetchData = async () => {
     try {
       setLoading(true);
-      
+
       // Fetch the league details
       const leagueData = await getLeagueById(leagueId);
       setLeague(leagueData);
-      
+
       // Pre-populate the edit form with current league values
       // Split the ISO date string to get just the date part for the input
       setEditForm({
         name: leagueData.name || "",
         sportType: leagueData.sportType || "",
         maxTeamCount: leagueData.maxTeamCount || "",
-        seasonStart: leagueData.seasonStart ? leagueData.seasonStart.split("T")[0] : "",
-        seasonEnd: leagueData.seasonEnd ? leagueData.seasonEnd.split("T")[0] : "",
+        seasonStart: leagueData.seasonStart
+          ? leagueData.seasonStart.split("T")[0]
+          : "",
+        seasonEnd: leagueData.seasonEnd
+          ? leagueData.seasonEnd.split("T")[0]
+          : "",
       });
-      
+
       // Fetch all teams belonging to this league
       await getLeagueTeams(leagueId);
     } catch (error) {
@@ -157,7 +160,7 @@ const LeagueDetailPage = () => {
       // Create team via store function
       const result = await createTeam(leagueId, { name: teamName.trim() });
       toast.success(result.message);
-      
+
       // Reset form and close modal
       setTeamName("");
       setShowCreateTeam(false);
@@ -189,7 +192,11 @@ const LeagueDetailPage = () => {
    */
   const handleDeleteLeague = async () => {
     // Show confirmation dialog before deleting
-    if (confirm(`Are you sure you want to delete "${league.name}"? This action cannot be undone.`)) {
+    if (
+      confirm(
+        `Are you sure you want to delete "${league.name}"? This action cannot be undone.`,
+      )
+    ) {
       try {
         await deleteLeague(leagueId);
         toast.success("League deleted successfully");
@@ -197,6 +204,25 @@ const LeagueDetailPage = () => {
       } catch (error) {
         toast.error(error.message);
       }
+    }
+  };
+
+  /**
+   * Handles league schedule generation
+   *
+   *  */
+  const handleGenerateSchedule = async () => {
+    const toastId = toast.loading("Generating schedule...");
+
+    try {
+      await generateLeagueSchedule(leagueId);
+
+      toast.success("Schedule generated!", { id: toastId });
+      navigate(`/dashboard/leagues/${leagueId}/games-schedule`);
+    } catch (error) {
+      toast.error(error.message || "Failed to generate schedule", {
+        id: toastId,
+      });
     }
   };
 
@@ -336,7 +362,7 @@ const LeagueDetailPage = () => {
             >
               {league.sportType}
             </div>
-            
+
             {/* League title */}
             <h1
               style={{
@@ -384,9 +410,25 @@ const LeagueDetailPage = () => {
           {/* Map through stats array to render each card */}
           {[
             { label: "Teams", value: teams.length, max: league.maxTeamCount },
-            { label: "Total Players", value: teams.reduce((acc, t) => acc + (t.players?.length || 0), 0) },
-            { label: "Season Start", value: league.seasonStart ? new Date(league.seasonStart).toLocaleDateString() : "—" },
-            { label: "Season End", value: league.seasonEnd ? new Date(league.seasonEnd).toLocaleDateString() : "—" },
+            {
+              label: "Total Players",
+              value: teams.reduce(
+                (acc, t) => acc + (t.players?.length || 0),
+                0,
+              ),
+            },
+            {
+              label: "Season Start",
+              value: league.seasonStart
+                ? new Date(league.seasonStart).toLocaleDateString()
+                : "—",
+            },
+            {
+              label: "Season End",
+              value: league.seasonEnd
+                ? new Date(league.seasonEnd).toLocaleDateString()
+                : "—",
+            },
           ].map((stat, i) => (
             <div
               key={i}
@@ -417,7 +459,9 @@ const LeagueDetailPage = () => {
                 {stat.value}
                 {/* Show max count for teams (e.g., "5/10") */}
                 {stat.max && (
-                  <span style={{ fontSize: "1rem", color: "var(--white-muted)" }}>
+                  <span
+                    style={{ fontSize: "1rem", color: "var(--white-muted)" }}
+                  >
                     /{stat.max}
                   </span>
                 )}
@@ -477,10 +521,15 @@ const LeagueDetailPage = () => {
               >
                 00
               </div>
-              <p style={{ color: "var(--white-muted)", marginBottom: "1.5rem" }}>
+              <p
+                style={{ color: "var(--white-muted)", marginBottom: "1.5rem" }}
+              >
                 No teams in this league yet.
               </p>
-              <button className="primary" onClick={() => setShowCreateTeam(true)}>
+              <button
+                className="primary"
+                onClick={() => setShowCreateTeam(true)}
+              >
                 Create First Team
               </button>
             </div>
@@ -495,16 +544,31 @@ const LeagueDetailPage = () => {
                     alignItems: "center",
                     justifyContent: "space-between",
                     padding: "1.25rem 1.5rem",
-                    borderBottom: index < teams.length - 1 ? "1px solid var(--grey)" : "none",
+                    borderBottom:
+                      index < teams.length - 1
+                        ? "1px solid var(--grey)"
+                        : "none",
                     cursor: "pointer",
                     transition: "background 0.15s",
                   }}
-                  onClick={() => navigate(`/dashboard/league/${leagueId}/team/${team._id}`)}
-                  onMouseEnter={(e) => (e.currentTarget.style.background = "var(--slate)")}
-                  onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}
+                  onClick={() =>
+                    navigate(`/dashboard/leagues/${leagueId}/team/${team._id}`)
+                  }
+                  onMouseEnter={(e) =>
+                    (e.currentTarget.style.background = "var(--slate)")
+                  }
+                  onMouseLeave={(e) =>
+                    (e.currentTarget.style.background = "transparent")
+                  }
                 >
                   {/* Team info: avatar, name, player count */}
-                  <div style={{ display: "flex", alignItems: "center", gap: "1rem" }}>
+                  <div
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      gap: "1rem",
+                    }}
+                  >
                     {/* Team avatar - shows first letter of team name */}
                     <div
                       style={{
@@ -526,20 +590,43 @@ const LeagueDetailPage = () => {
                       <div style={{ fontWeight: 500, marginBottom: "0.25rem" }}>
                         {team.name}
                       </div>
-                      <div style={{ fontSize: "0.8rem", color: "var(--white-muted)" }}>
+                      <div
+                        style={{
+                          fontSize: "0.8rem",
+                          color: "var(--white-muted)",
+                        }}
+                      >
                         {team.players?.length || 0} players
                       </div>
                     </div>
                   </div>
 
                   {/* Right side: coach name and arrow indicator */}
-                  <div style={{ display: "flex", alignItems: "center", gap: "1rem" }}>
+                  <div
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      gap: "1rem",
+                    }}
+                  >
                     {team.coach && (
-                      <span style={{ fontSize: "0.8rem", color: "var(--white-dim)" }}>
+                      <span
+                        style={{
+                          fontSize: "0.8rem",
+                          color: "var(--white-dim)",
+                        }}
+                      >
                         Coach: {team.coach}
                       </span>
                     )}
-                    <span style={{ color: "var(--white-muted)", fontSize: "1.25rem" }}>→</span>
+                    <span
+                      style={{
+                        color: "var(--white-muted)",
+                        fontSize: "1.25rem",
+                      }}
+                    >
+                      →
+                    </span>
                   </div>
                 </div>
               ))}
@@ -577,7 +664,13 @@ const LeagueDetailPage = () => {
               </div>
 
               {/* Form action buttons */}
-              <div style={{ display: "flex", gap: "1rem", justifyContent: "flex-end" }}>
+              <div
+                style={{
+                  display: "flex",
+                  gap: "1rem",
+                  justifyContent: "flex-end",
+                }}
+              >
                 <button
                   type="button"
                   onClick={() => setShowCreateTeam(false)}
@@ -586,7 +679,11 @@ const LeagueDetailPage = () => {
                 >
                   Cancel
                 </button>
-                <button type="submit" className="primary" style={{ padding: "0.75rem 1.5rem" }}>
+                <button
+                  type="submit"
+                  className="primary"
+                  style={{ padding: "0.75rem 1.5rem" }}
+                >
                   Create Team
                 </button>
               </div>
@@ -611,7 +708,13 @@ const LeagueDetailPage = () => {
             </h2>
 
             {/* Settings menu buttons */}
-            <div style={{ display: "flex", flexDirection: "column", gap: "0.75rem" }}>
+            <div
+              style={{
+                display: "flex",
+                flexDirection: "column",
+                gap: "0.75rem",
+              }}
+            >
               {/* Edit League Info button */}
               <button
                 className="outline"
@@ -623,16 +726,31 @@ const LeagueDetailPage = () => {
                   gap: "1rem",
                 }}
                 onClick={() => {
-                  setShowConfig(false);     // Close settings menu
-                  setShowEditLeague(true);  // Open edit form
+                  setShowConfig(false); // Close settings menu
+                  setShowEditLeague(true); // Open edit form
                 }}
               >
-                <div style={{ width: "24px", display: "flex", justifyContent: "center" }}>
+                <div
+                  style={{
+                    width: "24px",
+                    display: "flex",
+                    justifyContent: "center",
+                  }}
+                >
                   <Icon name="edit" size={20} color="var(--green)" />
                 </div>
                 <div>
-                  <div style={{ fontWeight: 600, marginBottom: "0.25rem" }}>Edit League Info</div>
-                  <div style={{ fontSize: "0.8rem", color: "var(--white-muted)", textTransform: "none", letterSpacing: "normal" }}>
+                  <div style={{ fontWeight: 600, marginBottom: "0.25rem" }}>
+                    Edit League Info
+                  </div>
+                  <div
+                    style={{
+                      fontSize: "0.8rem",
+                      color: "var(--white-muted)",
+                      textTransform: "none",
+                      letterSpacing: "normal",
+                    }}
+                  >
                     Change name, sport type, dates, and team limits
                   </div>
                 </div>
@@ -653,12 +771,27 @@ const LeagueDetailPage = () => {
                   setShowCreateTeam(true);
                 }}
               >
-                <div style={{ width: "24px", display: "flex", justifyContent: "center" }}>
+                <div
+                  style={{
+                    width: "24px",
+                    display: "flex",
+                    justifyContent: "center",
+                  }}
+                >
                   <Icon name="users" size={20} color="var(--green)" />
                 </div>
                 <div>
-                  <div style={{ fontWeight: 600, marginBottom: "0.25rem" }}>Add Team</div>
-                  <div style={{ fontSize: "0.8rem", color: "var(--white-muted)", textTransform: "none", letterSpacing: "normal" }}>
+                  <div style={{ fontWeight: 600, marginBottom: "0.25rem" }}>
+                    Add Team
+                  </div>
+                  <div
+                    style={{
+                      fontSize: "0.8rem",
+                      color: "var(--white-muted)",
+                      textTransform: "none",
+                      letterSpacing: "normal",
+                    }}
+                  >
                     Create a new team in this league
                   </div>
                 </div>
@@ -674,14 +807,29 @@ const LeagueDetailPage = () => {
                   alignItems: "center",
                   gap: "1rem",
                 }}
-                onClick={() => toast.info("Schedule generation coming soon")}
+                onClick={handleGenerateSchedule}
               >
-                <div style={{ width: "24px", display: "flex", justifyContent: "center" }}>
+                <div
+                  style={{
+                    width: "24px",
+                    display: "flex",
+                    justifyContent: "center",
+                  }}
+                >
                   <Icon name="calendar" size={20} color="var(--green)" />
                 </div>
                 <div>
-                  <div style={{ fontWeight: 600, marginBottom: "0.25rem" }}>Generate Schedule</div>
-                  <div style={{ fontSize: "0.8rem", color: "var(--white-muted)", textTransform: "none", letterSpacing: "normal" }}>
+                  <div style={{ fontWeight: 600, marginBottom: "0.25rem" }}>
+                    {loading ? "Generating..." : "Generate Schedule"}
+                  </div>
+                  <div
+                    style={{
+                      fontSize: "0.8rem",
+                      color: "var(--white-muted)",
+                      textTransform: "none",
+                      letterSpacing: "normal",
+                    }}
+                  >
                     Auto-generate game schedules for all teams
                   </div>
                 </div>
@@ -699,12 +847,27 @@ const LeagueDetailPage = () => {
                 }}
                 onClick={() => toast.info("Announcements coming soon")}
               >
-                <div style={{ width: "24px", display: "flex", justifyContent: "center" }}>
+                <div
+                  style={{
+                    width: "24px",
+                    display: "flex",
+                    justifyContent: "center",
+                  }}
+                >
                   <Icon name="megaphone" size={20} color="var(--green)" />
                 </div>
                 <div>
-                  <div style={{ fontWeight: 600, marginBottom: "0.25rem" }}>Announcements</div>
-                  <div style={{ fontSize: "0.8rem", color: "var(--white-muted)", textTransform: "none", letterSpacing: "normal" }}>
+                  <div style={{ fontWeight: 600, marginBottom: "0.25rem" }}>
+                    Announcements
+                  </div>
+                  <div
+                    style={{
+                      fontSize: "0.8rem",
+                      color: "var(--white-muted)",
+                      textTransform: "none",
+                      letterSpacing: "normal",
+                    }}
+                  >
                     Send updates to all teams
                   </div>
                 </div>
@@ -728,12 +891,27 @@ const LeagueDetailPage = () => {
                   handleDeleteLeague();
                 }}
               >
-                <div style={{ width: "24px", display: "flex", justifyContent: "center" }}>
+                <div
+                  style={{
+                    width: "24px",
+                    display: "flex",
+                    justifyContent: "center",
+                  }}
+                >
                   <Icon name="trash" size={20} color="#ef4444" />
                 </div>
                 <div>
-                  <div style={{ fontWeight: 600, marginBottom: "0.25rem" }}>Delete League</div>
-                  <div style={{ fontSize: "0.8rem", color: "var(--white-muted)", textTransform: "none", letterSpacing: "normal" }}>
+                  <div style={{ fontWeight: 600, marginBottom: "0.25rem" }}>
+                    Delete League
+                  </div>
+                  <div
+                    style={{
+                      fontSize: "0.8rem",
+                      color: "var(--white-muted)",
+                      textTransform: "none",
+                      letterSpacing: "normal",
+                    }}
+                  >
                     Permanently remove this league and all teams
                   </div>
                 </div>
@@ -741,7 +919,13 @@ const LeagueDetailPage = () => {
             </div>
 
             {/* Close button */}
-            <div style={{ marginTop: "1.5rem", display: "flex", justifyContent: "flex-end" }}>
+            <div
+              style={{
+                marginTop: "1.5rem",
+                display: "flex",
+                justifyContent: "flex-end",
+              }}
+            >
               <button
                 type="button"
                 onClick={() => setShowConfig(false)}
@@ -777,7 +961,9 @@ const LeagueDetailPage = () => {
                 <input
                   type="text"
                   value={editForm.name}
-                  onChange={(e) => setEditForm({ ...editForm, name: e.target.value })}
+                  onChange={(e) =>
+                    setEditForm({ ...editForm, name: e.target.value })
+                  }
                   style={{ width: "100%" }}
                 />
               </div>
@@ -787,7 +973,9 @@ const LeagueDetailPage = () => {
                 <label style={labelStyle}>Sport Type</label>
                 <select
                   value={editForm.sportType}
-                  onChange={(e) => setEditForm({ ...editForm, sportType: e.target.value })}
+                  onChange={(e) =>
+                    setEditForm({ ...editForm, sportType: e.target.value })
+                  }
                   style={{ width: "100%" }}
                 >
                   <option value="">Select sport</option>
@@ -806,20 +994,31 @@ const LeagueDetailPage = () => {
                 <input
                   type="number"
                   value={editForm.maxTeamCount}
-                  onChange={(e) => setEditForm({ ...editForm, maxTeamCount: e.target.value })}
+                  onChange={(e) =>
+                    setEditForm({ ...editForm, maxTeamCount: e.target.value })
+                  }
                   style={{ width: "100%" }}
                   min="2"
                 />
               </div>
 
               {/* Season date inputs - side by side */}
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1rem", marginBottom: "1.5rem" }}>
+              <div
+                style={{
+                  display: "grid",
+                  gridTemplateColumns: "1fr 1fr",
+                  gap: "1rem",
+                  marginBottom: "1.5rem",
+                }}
+              >
                 <div>
                   <label style={labelStyle}>Season Start</label>
                   <input
                     type="date"
                     value={editForm.seasonStart}
-                    onChange={(e) => setEditForm({ ...editForm, seasonStart: e.target.value })}
+                    onChange={(e) =>
+                      setEditForm({ ...editForm, seasonStart: e.target.value })
+                    }
                     style={{ width: "100%" }}
                   />
                 </div>
@@ -828,14 +1027,22 @@ const LeagueDetailPage = () => {
                   <input
                     type="date"
                     value={editForm.seasonEnd}
-                    onChange={(e) => setEditForm({ ...editForm, seasonEnd: e.target.value })}
+                    onChange={(e) =>
+                      setEditForm({ ...editForm, seasonEnd: e.target.value })
+                    }
                     style={{ width: "100%" }}
                   />
                 </div>
               </div>
 
               {/* Form action buttons */}
-              <div style={{ display: "flex", gap: "1rem", justifyContent: "flex-end" }}>
+              <div
+                style={{
+                  display: "flex",
+                  gap: "1rem",
+                  justifyContent: "flex-end",
+                }}
+              >
                 <button
                   type="button"
                   onClick={() => setShowEditLeague(false)}
@@ -844,7 +1051,11 @@ const LeagueDetailPage = () => {
                 >
                   Cancel
                 </button>
-                <button type="submit" className="primary" style={{ padding: "0.75rem 1.5rem" }}>
+                <button
+                  type="submit"
+                  className="primary"
+                  style={{ padding: "0.75rem 1.5rem" }}
+                >
                   Save Changes
                 </button>
               </div>

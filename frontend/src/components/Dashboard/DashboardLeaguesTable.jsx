@@ -112,9 +112,13 @@ const DashboardLeaguesTable = ({ leagues, onDelete }) => {
                 transition: "background 0.15s",
                 cursor: "pointer",
               }}
-              onMouseEnter={(e) => (e.currentTarget.style.background = "var(--slate)")}
-              onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}
-              onClick={() => navigate(`/dashboard/league/${league._id}`)}
+              onMouseEnter={(e) =>
+                (e.currentTarget.style.background = "var(--slate)")
+              }
+              onMouseLeave={(e) =>
+                (e.currentTarget.style.background = "transparent")
+              }
+              onClick={() => navigate(`/dashboard/leagues/${league._id}`)}
             >
               <td
                 style={{
@@ -168,8 +172,12 @@ const DashboardLeaguesTable = ({ leagues, onDelete }) => {
                     lineHeight: 1,
                     transition: "color 0.15s",
                   }}
-                  onMouseEnter={(e) => (e.currentTarget.style.color = "var(--white)")}
-                  onMouseLeave={(e) => (e.currentTarget.style.color = "var(--white-muted)")}
+                  onMouseEnter={(e) =>
+                    (e.currentTarget.style.color = "var(--white)")
+                  }
+                  onMouseLeave={(e) =>
+                    (e.currentTarget.style.color = "var(--white-muted)")
+                  }
                 >
                   ⋮
                 </button>
@@ -207,7 +215,7 @@ const DashboardLeaguesTable = ({ leagues, onDelete }) => {
                 e.currentTarget.style.color = "var(--white-dim)";
               }}
               onClick={() => {
-                navigate(`/dashboard/league/${openMenu.league._id}`);
+                navigate(`/dashboard/leagues/${openMenu.league._id}`);
                 setOpenMenu(null);
               }}
             >
@@ -230,7 +238,7 @@ const DashboardLeaguesTable = ({ leagues, onDelete }) => {
               Delete
             </button>
           </div>,
-          document.body
+          document.body,
         )}
     </>
   );

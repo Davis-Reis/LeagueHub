@@ -1,6 +1,11 @@
 const mongoose = require("mongoose");
 const League = require("../models/leagues.model");
 const LeagueMembership = require("../models/leagueMembership.model");
+const Teams = require("../models/teams.model");
+const Games = require("../models/games.model");
+const {
+  generateRoundRobinSchedule,
+} = require("../helpers/generateRoundRobinSchedule");
 
 // small helpers
 const isValidObjectId = (id) => mongoose.Types.ObjectId.isValid(id);
@@ -127,32 +132,32 @@ const getAllLeagues = async (req, res) => {
 };
 
 // Get all leagues made by specific admin
-const getAdminLeagues = async(req, res) => {
-    const { userId } = req.params;
-    if (!isValidObjectId(userId)) {
-      return res
-        .status(400)
-        .json({ success: false, message: "Invalid user id." });
-    }
-    try {
-      const { sportType, isActive, isPublished } = req.query;
+const getAdminLeagues = async (req, res) => {
+  const { userId } = req.params;
+  if (!isValidObjectId(userId)) {
+    return res
+      .status(400)
+      .json({ success: false, message: "Invalid user id." });
+  }
+  try {
+    const { sportType, isActive, isPublished } = req.query;
 
-      const filter = { createdBy: userId, isActive: true };
-      if (sportType) filter.sportType = sportType;
-      if (isActive !== undefined) filter.isActive = isActive === "true";
-      if (isPublished !== undefined) filter.isPublished = isPublished === "true";
+    const filter = { createdBy: userId, isActive: true };
+    if (sportType) filter.sportType = sportType;
+    if (isActive !== undefined) filter.isActive = isActive === "true";
+    if (isPublished !== undefined) filter.isPublished = isPublished === "true";
 
-      const leagues = await League.find(filter).sort({ createdAt: -1 });
+    const leagues = await League.find(filter).sort({ createdAt: -1 });
 
-      return res.status(200).json({ success: true, leagues });
-    } catch (error) {
-      return res.status(500).json({
-        success: false,
-        message: "Server error! Please try again.",
-        error: error.message,
-      });
-    }
-}
+    return res.status(200).json({ success: true, leagues });
+  } catch (error) {
+    return res.status(500).json({
+      success: false,
+      message: "Server error! Please try again.",
+      error: error.message,
+    });
+  }
+};
 
 const getLeagueById = async (req, res) => {
   const leagueId = req.params.leagueId;
@@ -351,6 +356,102 @@ const restoreLeague = async (req, res) => {
   }
 };
 
+const generateLeagueSchedule = async (req, res) => {
+  try {
+    const { leagueId } = req.params;
+
+    const league = await League.findById(leagueId);
+
+    if (!league) {
+      return res.status(404).json({ message: "League not found." });
+    }
+
+    const teams = await Teams.find({ league: leagueId, isActive: true });
+
+    if (teams.length < 2) {
+      return res.status(400).json({
+        message: "Need at least 2 teams to generate a schedule",
+      });
+    }
+
+    const existingGames = await Games.find({ league: leagueId });
+
+    if (existingGames.length > 0) {
+      return res.status(400).json({
+        message: "Schedule already exists for this league.",
+      });
+    }
+
+    const rounds = generateRoundRobinSchedule(teams);
+
+    const gamesToInsert = [];
+    const schedulePreview = [];
+
+    rounds.forEach((round, roundIndex) => {
+      const weekMatches = [];
+
+      round.forEach((match) => {
+        const homeName =
+          match.homeTeam?.name || match.homeTeam?.teamName || "Unknown Team";
+        const awayName =
+          match.awayTeam?.name || match.awayTeam?.teamName || "Unknown Team";
+
+        if (match.isByeMatch) {
+          const actualTeam = match.homeTeam?.isBye
+            ? match.awayTeam
+            : match.homeTeam;
+
+          const actualTeamName =
+            actualTeam?.name || actualTeam?.teamName || "Unknown Team";
+
+          // save bye week to DB too
+          gamesToInsert.push({
+            league: leagueId,
+            week: roundIndex + 1,
+            isByeMatch: true,
+            byeTeam: actualTeam._id,
+            homeTeam: null,
+            awayTeam: null,
+            status: "scheduled",
+          });
+
+          // preview
+          weekMatches.push(`${actualTeamName} - BYE`);
+          return;
+        }
+
+        gamesToInsert.push({
+          league: leagueId,
+          homeTeam: match.homeTeam._id,
+          awayTeam: match.awayTeam._id,
+          week: roundIndex + 1,
+          isByeMatch: false,
+          byeTeam: null,
+          status: "scheduled",
+        });
+
+        weekMatches.push(`${homeName} vs ${awayName}`);
+      });
+
+      schedulePreview.push({
+        week: roundIndex + 1,
+        matches: weekMatches,
+      });
+    });
+
+    const createdGames = await Games.insertMany(gamesToInsert);
+
+    return res.status(201).json({
+      message: "Schedule generated successfully",
+      totalGames: createdGames.length,
+      schedulePreview,
+    });
+  } catch (error) {
+    console.error("Generate schedule error:", error);
+    return res.status(500).json({ message: "Server error! Please try again." });
+  }
+};
+
 module.exports = {
   createLeague,
   getAllLeagues,
@@ -359,4 +460,5 @@ module.exports = {
   updateLeague,
   deleteLeague,
   restoreLeague,
+  generateLeagueSchedule,
 };

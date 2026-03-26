@@ -14,6 +14,7 @@ import LeaguesPage from "./pages/LeaguesPage/LeaguesPage";
 import LeaguePreviewPage from "./pages/LeaguePreviewPage/LeaguePreviewPage";
 import LeagueDetailPage from "./pages/LeagueDetailPage/LeagueDetailPage";
 import TeamDetailPage from "./pages/TeamDetailPage/TeamDetailPage";
+import GameSchedule from "./pages/GameSchedulePage/GameSchedule";
 
 const VerifyEmailRoute = ({ children }) => {
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
@@ -33,7 +34,7 @@ const ProtectedRoute = ({ children }) => {
   const user = useAuthStore((s) => s.user);
   const hasCheckedAuth = useAuthStore((s) => s.hasCheckedAuth);
 
-  if (!hasCheckedAuth) return null; // or a loader
+  if (!hasCheckedAuth) return <div>Loading...</div>; // or a loader
 
   if (!isAuthenticated) return <Navigate to="/login" replace />;
   if (!user?.isVerified) return <Navigate to="/verify-email" replace />;
@@ -103,40 +104,27 @@ function App() {
         />
 
         <Route
-          path="/dashboard/league/:leagueId"
-          element={
-            <ProtectedRoute>
-              <LeagueDetailPage />
-            </ProtectedRoute>
-          }
+          path="/dashboard/leagues/:leagueId"
+          element={<LeagueDetailPage />}
         />
 
         <Route
-          path="/dashboard/league/:leagueId/team/:teamId"
+          path="/dashboard/leagues/:leagueId/games-schedule"
+          element={<GameSchedule />}
+        />
+
+        <Route
+          path="/dashboard/leagues/:leagueId/team/:teamId"
           element={
             <ProtectedRoute>
               <TeamDetailPage />
             </ProtectedRoute>
           }
         />
-        
-        <Route
-          path="/leagues"
-          element={
-            <ProtectedRoute>
-              <LeaguesPage />
-            </ProtectedRoute>
-          }
-        />
 
-        <Route
-          path="/leagues/:leagueId"
-          element={
-            <ProtectedRoute>
-              <LeaguePreviewPage />
-            </ProtectedRoute>
-          }
-        />
+        <Route path="/leagues" element={<LeaguesPage />} />
+
+        <Route path="/leagues/:leagueId" element={<LeaguePreviewPage />} />
       </Routes>
       <Toaster position="top-right" richColors />
     </>

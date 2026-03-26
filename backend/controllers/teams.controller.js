@@ -1,6 +1,6 @@
 /**
  * team.controller.js
- * 
+ *
  * Controller for team-related API endpoints.
  * Handles CRUD operations for teams and player management:
  * - addTeam: Create a new team in a league
@@ -28,7 +28,7 @@ const isValidObjectId = (id) => mongoose.Types.ObjectId.isValid(id);
 /**
  * POST /api/teams/league/:leagueId
  * Create a new team in a league
- * 
+ *
  * Required: name in request body
  * Validates: league exists, max team count not exceeded, unique team name
  */
@@ -38,12 +38,16 @@ const addTeam = async (req, res) => {
 
   // Validate the league ID format before querying database
   if (!isValidObjectId(leagueId)) {
-    return res.status(400).json({ success: false, message: "Invalid league id." });
+    return res
+      .status(400)
+      .json({ success: false, message: "Invalid league id." });
   }
 
   // Ensure team name is provided and not empty
   if (!name || !name.trim()) {
-    return res.status(400).json({ success: false, message: "Team name is required." });
+    return res
+      .status(400)
+      .json({ success: false, message: "Team name is required." });
   }
 
   try {
@@ -51,7 +55,9 @@ const addTeam = async (req, res) => {
     const league = await League.findById(leagueId);
 
     if (!league) {
-      return res.status(404).json({ success: false, message: "League not found." });
+      return res
+        .status(404)
+        .json({ success: false, message: "League not found." });
     }
 
     // Check if league has reached its team limit
@@ -106,7 +112,7 @@ const addTeam = async (req, res) => {
 /**
  * POST /api/teams/:teamId/players
  * Add a new player to a team's roster
- * 
+ *
  * Required: name, jerseyNumber in request body
  * Optional: contactInfo in request body
  * Validates: team exists, jersey number is unique within team
@@ -117,7 +123,9 @@ const addPlayerToTeam = async (req, res) => {
 
   // Validate the team ID format
   if (!isValidObjectId(teamId)) {
-    return res.status(400).json({ success: false, message: "Invalid team id." });
+    return res
+      .status(400)
+      .json({ success: false, message: "Invalid team id." });
   }
 
   // Validate required fields
@@ -144,12 +152,14 @@ const addPlayerToTeam = async (req, res) => {
     const team = await Team.findById(teamId);
 
     if (!team || !team.isActive) {
-      return res.status(404).json({ success: false, message: "Team not found." });
+      return res
+        .status(404)
+        .json({ success: false, message: "Team not found." });
     }
 
     // Check if jersey number is already taken by another player on this team
     const jerseyTaken = team.players.some(
-      (player) => player.jerseyNumber === jerseyNum
+      (player) => player.jerseyNumber === jerseyNum,
     );
 
     if (jerseyTaken) {
@@ -172,7 +182,7 @@ const addPlayerToTeam = async (req, res) => {
     return res.status(201).json({
       success: true,
       message: "Player added successfully.",
-      team,  // Return updated team with all players
+      team, // Return updated team with all players
     });
   } catch (error) {
     return res.status(500).json({
@@ -186,20 +196,22 @@ const addPlayerToTeam = async (req, res) => {
 /**
  * GET /api/teams/league/:leagueId
  * Fetch all active teams for a specific league
- * 
+ *
  * Returns teams sorted by creation date (oldest first)
  */
 const getLeagueTeams = async (req, res) => {
   const { leagueId } = req.params;
 
   if (!isValidObjectId(leagueId)) {
-    return res.status(400).json({ success: false, message: "Invalid league id." });
+    return res
+      .status(400)
+      .json({ success: false, message: "Invalid league id." });
   }
 
   try {
     // Find all active teams in this league, sorted by creation date
     const teams = await Team.find({ league: leagueId, isActive: true }).sort({
-      createdAt: 1,  // 1 = ascending (oldest first)
+      createdAt: 1, // 1 = ascending (oldest first)
     });
 
     return res.status(200).json({
@@ -218,14 +230,16 @@ const getLeagueTeams = async (req, res) => {
 /**
  * GET /api/teams/:teamId
  * Fetch a single team by its ID
- * 
+ *
  * Returns the full team document including players array
  */
 const getTeamById = async (req, res) => {
   const { teamId } = req.params;
 
   if (!isValidObjectId(teamId)) {
-    return res.status(400).json({ success: false, message: "Invalid team id." });
+    return res
+      .status(400)
+      .json({ success: false, message: "Invalid team id." });
   }
 
   try {
@@ -233,7 +247,9 @@ const getTeamById = async (req, res) => {
 
     // Check if team exists and is not soft-deleted
     if (!team || !team.isActive) {
-      return res.status(404).json({ success: false, message: "Team not found." });
+      return res
+        .status(404)
+        .json({ success: false, message: "Team not found." });
     }
 
     return res.status(200).json({
@@ -252,7 +268,7 @@ const getTeamById = async (req, res) => {
 /**
  * PUT /api/teams/:teamId
  * Update a team's information (name and/or coach)
- * 
+ *
  * Optional: name, coach in request body
  * If name is provided, validates uniqueness within league
  */
@@ -261,14 +277,18 @@ const updateTeam = async (req, res) => {
   const { name, coach } = req.body;
 
   if (!isValidObjectId(teamId)) {
-    return res.status(400).json({ success: false, message: "Invalid team id." });
+    return res
+      .status(400)
+      .json({ success: false, message: "Invalid team id." });
   }
 
   try {
     const team = await Team.findById(teamId);
 
     if (!team || !team.isActive) {
-      return res.status(404).json({ success: false, message: "Team not found." });
+      return res
+        .status(404)
+        .json({ success: false, message: "Team not found." });
     }
 
     // If updating the name, check for duplicates
@@ -279,7 +299,7 @@ const updateTeam = async (req, res) => {
         league: team.league,
         name: name.trim(),
         isActive: true,
-        _id: { $ne: teamId },  // Exclude current team
+        _id: { $ne: teamId }, // Exclude current team
       });
 
       if (existingTeam) {
@@ -316,7 +336,7 @@ const updateTeam = async (req, res) => {
 /**
  * DELETE /api/teams/:teamId
  * Soft delete a team (sets isActive to false)
- * 
+ *
  * Also decrements the league's currentTeamCount
  * Team data is preserved for historical records
  */
@@ -324,14 +344,18 @@ const deleteTeam = async (req, res) => {
   const { teamId } = req.params;
 
   if (!isValidObjectId(teamId)) {
-    return res.status(400).json({ success: false, message: "Invalid team id." });
+    return res
+      .status(400)
+      .json({ success: false, message: "Invalid team id." });
   }
 
   try {
     const team = await Team.findById(teamId);
 
     if (!team || !team.isActive) {
-      return res.status(404).json({ success: false, message: "Team not found." });
+      return res
+        .status(404)
+        .json({ success: false, message: "Team not found." });
     }
 
     // Soft delete - just mark as inactive instead of removing from database
@@ -362,7 +386,7 @@ const deleteTeam = async (req, res) => {
 /**
  * DELETE /api/teams/:teamId/players/:playerId
  * Remove a player from a team's roster
- * 
+ *
  * Finds the player by ID in the players array and removes them
  */
 const removePlayerFromTeam = async (req, res) => {
@@ -370,28 +394,36 @@ const removePlayerFromTeam = async (req, res) => {
 
   // Validate both IDs
   if (!isValidObjectId(teamId)) {
-    return res.status(400).json({ success: false, message: "Invalid team id." });
+    return res
+      .status(400)
+      .json({ success: false, message: "Invalid team id." });
   }
 
   if (!isValidObjectId(playerId)) {
-    return res.status(400).json({ success: false, message: "Invalid player id." });
+    return res
+      .status(400)
+      .json({ success: false, message: "Invalid player id." });
   }
 
   try {
     const team = await Team.findById(teamId);
 
     if (!team || !team.isActive) {
-      return res.status(404).json({ success: false, message: "Team not found." });
+      return res
+        .status(404)
+        .json({ success: false, message: "Team not found." });
     }
 
     // Find the index of the player in the array
     const playerIndex = team.players.findIndex(
-      (p) => p._id.toString() === playerId
+      (p) => p._id.toString() === playerId,
     );
 
     // Check if player was found
     if (playerIndex === -1) {
-      return res.status(404).json({ success: false, message: "Player not found." });
+      return res
+        .status(404)
+        .json({ success: false, message: "Player not found." });
     }
 
     // Remove player from array using splice
@@ -401,7 +433,7 @@ const removePlayerFromTeam = async (req, res) => {
     return res.status(200).json({
       success: true,
       message: "Player removed successfully.",
-      team,  // Return updated team
+      team, // Return updated team
     });
   } catch (error) {
     return res.status(500).json({
@@ -415,7 +447,7 @@ const removePlayerFromTeam = async (req, res) => {
 /**
  * PUT /api/teams/:teamId/players/:playerId
  * Update a player's information
- * 
+ *
  * Optional: name, jerseyNumber, contactInfo in request body
  * If jerseyNumber is changed, validates it's not taken by another player
  */
@@ -425,25 +457,33 @@ const updatePlayer = async (req, res) => {
 
   // Validate both IDs
   if (!isValidObjectId(teamId)) {
-    return res.status(400).json({ success: false, message: "Invalid team id." });
+    return res
+      .status(400)
+      .json({ success: false, message: "Invalid team id." });
   }
 
   if (!isValidObjectId(playerId)) {
-    return res.status(400).json({ success: false, message: "Invalid player id." });
+    return res
+      .status(400)
+      .json({ success: false, message: "Invalid player id." });
   }
 
   try {
     const team = await Team.findById(teamId);
 
     if (!team || !team.isActive) {
-      return res.status(404).json({ success: false, message: "Team not found." });
+      return res
+        .status(404)
+        .json({ success: false, message: "Team not found." });
     }
 
     // Use Mongoose's subdocument helper to find the player
     const player = team.players.id(playerId);
 
     if (!player) {
-      return res.status(404).json({ success: false, message: "Player not found." });
+      return res
+        .status(404)
+        .json({ success: false, message: "Player not found." });
     }
 
     // If updating jersey number, validate it
@@ -460,7 +500,7 @@ const updatePlayer = async (req, res) => {
 
       // Check if jersey number is taken by a different player
       const jerseyTaken = team.players.some(
-        (p) => p._id.toString() !== playerId && p.jerseyNumber === jerseyNum
+        (p) => p._id.toString() !== playerId && p.jerseyNumber === jerseyNum,
       );
 
       if (jerseyTaken) {
