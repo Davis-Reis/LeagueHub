@@ -118,7 +118,7 @@ const DashboardLeaguesTable = ({ leagues, onDelete }) => {
               onMouseLeave={(e) =>
                 (e.currentTarget.style.background = "transparent")
               }
-              onClick={() => navigate(`/dashboard/leagues/${league._id}`)}
+              onClick={() => navigate(`/dashboard/league/${league._id}`)}
             >
               <td
                 style={{
@@ -215,7 +215,7 @@ const DashboardLeaguesTable = ({ leagues, onDelete }) => {
                 e.currentTarget.style.color = "var(--white-dim)";
               }}
               onClick={() => {
-                navigate(`/dashboard/leagues/${openMenu.league._id}`);
+                navigate(`/dashboard/league/${openMenu.league._id}`);
                 setOpenMenu(null);
               }}
             >

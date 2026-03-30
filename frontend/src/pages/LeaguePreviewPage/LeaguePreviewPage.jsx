@@ -18,6 +18,7 @@ import { toast } from "sonner";
 import Navbar from "../../components/Navbar";
 import { useLeagueStore } from "../../stores/league.store";
 import { useTeamStore } from "../../stores/team.store";
+import { useGameStore } from "../../stores/game.store";
 import { useShallow } from "zustand/react/shallow";
 
 /**
@@ -40,6 +41,13 @@ const LeaguePreviewPage = () => {
     }))
   );
 
+  const { games, getGamesByLeagueId } = useGameStore(
+    useShallow((state) => ({
+      games: state.games,
+      getGamesByLeagueId: state.getGamesByLeagueId,
+    }))
+  );
+
   useEffect(() => {
     const fetchData = async () => {
       try {
@@ -47,6 +55,7 @@ const LeaguePreviewPage = () => {
         const leagueData = await getLeagueById(leagueId);
         setLeague(leagueData);
         await getLeagueTeams(leagueId);
+        await getGamesByLeagueId(leagueId);
       } catch (error) {
         toast.error("Failed to load league");
         navigate("/leagues");
@@ -237,6 +246,29 @@ const LeaguePreviewPage = () => {
                 </div>
               </div>
 
+              <div>
+                <div
+                  style={{
+                    fontSize: "0.7rem",
+                    textTransform: "uppercase",
+                    letterSpacing: "0.1em",
+                    color: "var(--white-muted)",
+                    marginBottom: "0.25rem",
+                  }}
+                >
+                  Games
+                </div>
+                <div
+                  style={{
+                    fontFamily: "'Bebas Neue', sans-serif",
+                    fontSize: "2rem",
+                    color: "var(--green)",
+                  }}
+                >
+                  {games.filter((g) => !g.isByeMatch).length}
+                </div>
+              </div>
+
               {league.seasonStart && (
                 <div>
                   <div
@@ -271,6 +303,218 @@ const LeaguePreviewPage = () => {
             </div>
           </div>
         </div>
+
+        {/* Upcoming Games Section */}
+        {games.length > 0 && (
+          <div
+            style={{
+              background: "var(--charcoal)",
+              border: "1px solid var(--grey)",
+              marginBottom: "2rem",
+            }}
+          >
+            <div
+              style={{
+                padding: "1.25rem 1.5rem",
+                borderBottom: "1px solid var(--grey)",
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+              }}
+            >
+              <h2
+                style={{
+                  fontFamily: "'Bebas Neue', sans-serif",
+                  fontSize: "1.25rem",
+                  letterSpacing: "0.05em",
+                }}
+              >
+                UPCOMING <span style={{ color: "var(--green)" }}>GAMES</span>
+              </h2>
+              <span style={{ fontSize: "0.75rem", color: "var(--white-muted)" }}>
+                {games.filter((g) => g.status === "scheduled" && !g.isByeMatch).length} scheduled
+              </span>
+            </div>
+
+            <div>
+              {/* Filter to upcoming games only */}
+              {games
+                .filter((g) => g.status === "scheduled" && !g.isByeMatch)
+                .slice(0, 5)
+                .map((game, idx, arr) => (
+                  <div
+                    key={game._id}
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      padding: "1rem 1.5rem",
+                      borderBottom: idx < arr.length - 1 ? "1px solid var(--grey)" : "none",
+                    }}
+                  >
+                    {/* Week Badge */}
+                    <div
+                      style={{
+                        padding: "0.25rem 0.75rem",
+                        background: "var(--slate)",
+                        border: "1px solid var(--grey)",
+                        marginRight: "1.5rem",
+                        minWidth: "80px",
+                        textAlign: "center",
+                      }}
+                    >
+                      <div
+                        style={{
+                          fontFamily: "'Bebas Neue', sans-serif",
+                          fontSize: "0.75rem",
+                          color: "var(--white-muted)",
+                        }}
+                      >
+                        WEEK
+                      </div>
+                      <div
+                        style={{
+                          fontFamily: "'Bebas Neue', sans-serif",
+                          fontSize: "1.25rem",
+                          color: "var(--green)",
+                        }}
+                      >
+                        {game.week}
+                      </div>
+                    </div>
+
+                    {/* Home Team */}
+                    <div
+                      style={{
+                        flex: 1,
+                        display: "flex",
+                        alignItems: "center",
+                        gap: "0.75rem",
+                      }}
+                    >
+                      <div
+                        style={{
+                          width: "36px",
+                          height: "36px",
+                          background: "var(--slate)",
+                          border: "1px solid var(--grey)",
+                          display: "flex",
+                          alignItems: "center",
+                          justifyContent: "center",
+                          fontFamily: "'Bebas Neue', sans-serif",
+                          color: "var(--green)",
+                        }}
+                      >
+                        {(game.homeTeam?.name || "H").charAt(0).toUpperCase()}
+                      </div>
+                      <span style={{ fontWeight: 500 }}>
+                        {game.homeTeam?.name || "Home Team"}
+                      </span>
+                    </div>
+
+                    {/* VS */}
+                    <div
+                      style={{
+                        fontFamily: "'Bebas Neue', sans-serif",
+                        fontSize: "1rem",
+                        color: "var(--white-muted)",
+                        padding: "0 1.5rem",
+                      }}
+                    >
+                      VS
+                    </div>
+
+                    {/* Away Team */}
+                    <div
+                      style={{
+                        flex: 1,
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "flex-end",
+                        gap: "0.75rem",
+                      }}
+                    >
+                      <span style={{ fontWeight: 500 }}>
+                        {game.awayTeam?.name || "Away Team"}
+                      </span>
+                      <div
+                        style={{
+                          width: "36px",
+                          height: "36px",
+                          background: "var(--slate)",
+                          border: "1px solid var(--grey)",
+                          display: "flex",
+                          alignItems: "center",
+                          justifyContent: "center",
+                          fontFamily: "'Bebas Neue', sans-serif",
+                          color: "var(--green)",
+                        }}
+                      >
+                        {(game.awayTeam?.name || "A").charAt(0).toUpperCase()}
+                      </div>
+                    </div>
+
+                    {/* Date */}
+                    <div
+                      style={{
+                        marginLeft: "1.5rem",
+                        textAlign: "right",
+                        minWidth: "80px",
+                      }}
+                    >
+                      {game.gameDate ? (
+                        <>
+                          <div style={{ fontSize: "0.875rem", fontWeight: 500 }}>
+                            {new Date(game.gameDate).toLocaleDateString("en-US", {
+                              month: "short",
+                              day: "numeric",
+                            })}
+                          </div>
+                          <div style={{ fontSize: "0.75rem", color: "var(--white-muted)" }}>
+                            {new Date(game.gameDate).toLocaleDateString("en-US", {
+                              weekday: "short",
+                            })}
+                          </div>
+                        </>
+                      ) : (
+                        <span style={{ fontSize: "0.75rem", color: "var(--white-muted)" }}>
+                          TBD
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                ))}
+
+              {/* Show completed games count if any */}
+              {games.filter((g) => g.status === "completed").length > 0 && (
+                <div
+                  style={{
+                    padding: "1rem 1.5rem",
+                    borderTop: "1px solid var(--grey)",
+                    textAlign: "center",
+                    fontSize: "0.875rem",
+                    color: "var(--white-muted)",
+                  }}
+                >
+                  {games.filter((g) => g.status === "completed").length} game(s) completed
+                </div>
+              )}
+
+              {/* Empty state for no upcoming games */}
+              {games.filter((g) => g.status === "scheduled" && !g.isByeMatch).length === 0 && (
+                <div
+                  style={{
+                    padding: "2rem 1.5rem",
+                    textAlign: "center",
+                    color: "var(--white-muted)",
+                    fontSize: "0.875rem",
+                  }}
+                >
+                  All scheduled games have been completed.
+                </div>
+              )}
+            </div>
+          </div>
+        )}
 
         {/* Teams Section */}
         <div

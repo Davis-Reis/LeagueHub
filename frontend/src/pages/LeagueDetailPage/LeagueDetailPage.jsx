@@ -19,6 +19,7 @@ import Navbar from "../../components/Navbar";
 import CreateLeagueModal from "../../components/Dashboard/CreateLeagueModal";
 import { useLeagueStore } from "../../stores/league.store";
 import { useTeamStore } from "../../stores/team.store";
+import { useGameStore } from "../../stores/game.store";
 import { useShallow } from "zustand/react/shallow";
 
 /**
@@ -89,8 +90,7 @@ const LeagueDetailPage = () => {
 
   // ============ Store hooks ============
   // Get league-related functions from the league store
-  const { getLeagueById, updateLeague, deleteLeague, generateLeagueSchedule } =
-    useLeagueStore();
+  const { getLeagueById, updateLeague, deleteLeague } = useLeagueStore();
 
   // Get team-related state and functions from the team store
   // useShallow prevents unnecessary re-renders when unrelated state changes
@@ -102,8 +102,17 @@ const LeagueDetailPage = () => {
     })),
   );
 
+  // Get game/schedule functions from the game store
+  const { generateSchedule, getGamesByLeagueId, games } = useGameStore(
+    useShallow((state) => ({
+      generateSchedule: state.generateSchedule,
+      getGamesByLeagueId: state.getGamesByLeagueId,
+      games: state.games,
+    })),
+  );
+
   /**
-   * Fetches league data and its teams from the API
+   * Fetches league data, teams, and existing games from the API
    * Called on component mount and after updates
    */
   const fetchData = async () => {
@@ -130,6 +139,9 @@ const LeagueDetailPage = () => {
 
       // Fetch all teams belonging to this league
       await getLeagueTeams(leagueId);
+
+      // Fetch existing games/schedule
+      await getGamesByLeagueId(leagueId);
     } catch (error) {
       toast.error("Failed to load league");
       navigate("/dashboard"); // Redirect back if league not found
@@ -209,16 +221,22 @@ const LeagueDetailPage = () => {
 
   /**
    * Handles league schedule generation
-   *
-   *  */
+   * Uses round-robin algorithm to create games for all teams
+   */
   const handleGenerateSchedule = async () => {
+    // Validate minimum team requirement
+    if (teams.length < 2) {
+      toast.error("Need at least 2 teams to generate a schedule.");
+      return;
+    }
+
     const toastId = toast.loading("Generating schedule...");
 
     try {
-      await generateLeagueSchedule(leagueId);
-
-      toast.success("Schedule generated!", { id: toastId });
-      navigate(`/dashboard/leagues/${leagueId}/games-schedule`);
+      const result = await generateSchedule(leagueId);
+      toast.success(result.message || "Schedule generated!", { id: toastId });
+      setShowConfig(false);
+      navigate(`/dashboard/league/${leagueId}/schedule`);
     } catch (error) {
       toast.error(error.message || "Failed to generate schedule", {
         id: toastId,
@@ -387,6 +405,22 @@ const LeagueDetailPage = () => {
             >
               ⚙ Settings
             </button>
+            {/* View Schedule button - only shown if schedule exists */}
+            {games.length > 0 && (
+              <button
+                className="outline"
+                onClick={() => navigate(`/dashboard/league/${leagueId}/schedule`)}
+                style={{
+                  padding: "0.875rem 1.5rem",
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "0.5rem",
+                }}
+              >
+                <Icon name="calendar" size={18} color="var(--green)" />
+                View Schedule
+              </button>
+            )}
             <button
               className="primary"
               onClick={() => setShowCreateTeam(true)}
@@ -398,11 +432,11 @@ const LeagueDetailPage = () => {
         </div>
 
         {/* ============ Statistics Cards ============ */}
-        {/* Displays key league metrics in a 4-column grid */}
+        {/* Displays key league metrics in a 5-column grid */}
         <div
           style={{
             display: "grid",
-            gridTemplateColumns: "repeat(4, 1fr)",
+            gridTemplateColumns: "repeat(5, 1fr)",
             gap: "1.5rem",
             marginBottom: "3rem",
           }}
@@ -416,6 +450,12 @@ const LeagueDetailPage = () => {
                 (acc, t) => acc + (t.players?.length || 0),
                 0,
               ),
+            },
+            {
+              label: "Games",
+              value: games.filter((g) => !g.isByeMatch).length,
+              clickable: games.length > 0,
+              onClick: () => navigate(`/dashboard/league/${leagueId}/schedule`),
             },
             {
               label: "Season Start",
@@ -436,6 +476,19 @@ const LeagueDetailPage = () => {
                 background: "var(--charcoal)",
                 border: "1px solid var(--grey)",
                 padding: "1.5rem",
+                cursor: stat.clickable ? "pointer" : "default",
+                transition: "all 0.15s",
+              }}
+              onClick={stat.onClick}
+              onMouseEnter={(e) => {
+                if (stat.clickable) {
+                  e.currentTarget.style.borderColor = "var(--green)";
+                }
+              }}
+              onMouseLeave={(e) => {
+                if (stat.clickable) {
+                  e.currentTarget.style.borderColor = "var(--grey)";
+                }
               }}
             >
               <div
@@ -552,7 +605,7 @@ const LeagueDetailPage = () => {
                     transition: "background 0.15s",
                   }}
                   onClick={() =>
-                    navigate(`/dashboard/leagues/${leagueId}/team/${team._id}`)
+                    navigate(`/dashboard/league/${leagueId}/team/${team._id}`)
                   }
                   onMouseEnter={(e) =>
                     (e.currentTarget.style.background = "var(--slate)")
@@ -797,7 +850,50 @@ const LeagueDetailPage = () => {
                 </div>
               </button>
 
-              {/* Generate Schedule button - placeholder for future feature */}
+              {/* View Schedule button - only shown if schedule exists */}
+              {games.length > 0 && (
+                <button
+                  className="outline"
+                  style={{
+                    padding: "1rem 1.5rem",
+                    textAlign: "left",
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "1rem",
+                  }}
+                  onClick={() => {
+                    setShowConfig(false);
+                    navigate(`/dashboard/league/${leagueId}/schedule`);
+                  }}
+                >
+                  <div
+                    style={{
+                      width: "24px",
+                      display: "flex",
+                      justifyContent: "center",
+                    }}
+                  >
+                    <Icon name="calendar" size={20} color="var(--green)" />
+                  </div>
+                  <div>
+                    <div style={{ fontWeight: 600, marginBottom: "0.25rem" }}>
+                      View Schedule
+                    </div>
+                    <div
+                      style={{
+                        fontSize: "0.8rem",
+                        color: "var(--white-muted)",
+                        textTransform: "none",
+                        letterSpacing: "normal",
+                      }}
+                    >
+                      View and manage the game schedule
+                    </div>
+                  </div>
+                </button>
+              )}
+
+              {/* Generate Schedule button */}
               <button
                 className="outline"
                 style={{
@@ -820,7 +916,7 @@ const LeagueDetailPage = () => {
                 </div>
                 <div>
                   <div style={{ fontWeight: 600, marginBottom: "0.25rem" }}>
-                    {loading ? "Generating..." : "Generate Schedule"}
+                    {games.length > 0 ? "Regenerate Schedule" : "Generate Schedule"}
                   </div>
                   <div
                     style={{
@@ -830,7 +926,9 @@ const LeagueDetailPage = () => {
                       letterSpacing: "normal",
                     }}
                   >
-                    Auto-generate game schedules for all teams
+                    {games.length > 0
+                      ? "Create a new schedule (replaces existing)"
+                      : "Auto-generate game schedules for all teams"}
                   </div>
                 </div>
               </button>

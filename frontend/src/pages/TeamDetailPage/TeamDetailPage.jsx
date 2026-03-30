@@ -120,7 +120,7 @@ const TeamDetailPage = () => {
       setCoachName(teamData.coach || "");
     } catch (error) {
       toast.error("Failed to load team");
-      navigate(`/dashboard/leagues/${leagueId}`);
+      navigate(`/dashboard/league/${leagueId}`);
     } finally {
       setLoading(false);
     }
@@ -233,7 +233,7 @@ const TeamDetailPage = () => {
         if (deleteTeam) {
           await deleteTeam(teamId);
           toast.success("Team deleted");
-          navigate(`/dashboard/leagues/${leagueId}`);
+          navigate(`/dashboard/league/${leagueId}`);
         } else {
           toast.info("Delete team feature coming soon");
         }
@@ -319,7 +319,7 @@ const TeamDetailPage = () => {
         >
           <button
             style={backButtonStyle}
-            onClick={() => navigate(`/dashboard/leagues/${leagueId}`)}
+            onClick={() => navigate(`/dashboard/league/${leagueId}`)}
             onMouseEnter={(e) => {
               e.currentTarget.style.borderColor = "var(--green)";
               e.currentTarget.style.color = "var(--green)";
@@ -349,7 +349,7 @@ const TeamDetailPage = () => {
             <span style={{ color: "var(--white-muted)" }}>/</span>
             <span
               style={{ color: "var(--white-muted)", cursor: "pointer" }}
-              onClick={() => navigate(`/dashboard/leagues/${leagueId}`)}
+              onClick={() => navigate(`/dashboard/league/${leagueId}`)}
             >
               {league.name}
             </span>

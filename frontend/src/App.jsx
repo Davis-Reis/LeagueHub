@@ -103,18 +103,29 @@ function App() {
           }
         />
 
+        {/* League Detail - Admin view for managing a single league */}
         <Route
-          path="/dashboard/leagues/:leagueId"
-          element={<LeagueDetailPage />}
+          path="/dashboard/league/:leagueId"
+          element={
+            <ProtectedRoute>
+              <LeagueDetailPage />
+            </ProtectedRoute>
+          }
         />
 
+        {/* Schedule View - Display and manage game schedule */}
         <Route
-          path="/dashboard/leagues/:leagueId/games-schedule"
-          element={<GameSchedule />}
+          path="/dashboard/league/:leagueId/schedule"
+          element={
+            <ProtectedRoute>
+              <GameSchedule />
+            </ProtectedRoute>
+          }
         />
 
+        {/* Team Detail - Admin view for managing a single team */}
         <Route
-          path="/dashboard/leagues/:leagueId/team/:teamId"
+          path="/dashboard/league/:leagueId/team/:teamId"
           element={
             <ProtectedRoute>
               <TeamDetailPage />

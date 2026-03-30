@@ -1,17 +1,35 @@
+/**
+ * game.store.js
+ * 
+ * Zustand store for game/schedule state management.
+ * Manages games array, loading states, and schedule operations.
+ */
+
 import { create } from "zustand";
-import { getGamesByLeagueIdRequest } from "../apis/game.api";
+import { 
+  getGamesByLeagueIdRequest,
+  generateScheduleRequest,
+  getUpcomingGamesRequest,
+  updateGameScoreRequest,
+  clearScheduleRequest,
+} from "../apis/game.api";
 
-export const useGameStore = create((set) => ({
-  games: [],
-  isLoading: false,
-  error: null,
+export const useGameStore = create((set, get) => ({
+  // State
+  games: [],              // All games for current league
+  upcomingGames: [],      // Filtered upcoming games
+  isLoading: false,       // Loading state for async operations
+  error: null,            // Error message if any operation fails
 
+  /**
+   * Fetch all games for a specific league
+   * Sorts by week and date
+   */
   getGamesByLeagueId: async (leagueId) => {
     set({ isLoading: true, error: null });
 
     try {
       const response = await getGamesByLeagueIdRequest(leagueId);
-      console.log(response);
       set({
         games: response.data.games || [],
         isLoading: false,
@@ -31,7 +49,122 @@ export const useGameStore = create((set) => ({
     }
   },
 
-  clearGames: () => set({ games: [] }),
+  /**
+   * Generate a round-robin schedule for a league
+   * Creates games for all team matchups
+   */
+  generateSchedule: async (leagueId) => {
+    set({ isLoading: true, error: null });
 
+    try {
+      const response = await generateScheduleRequest(leagueId);
+      set({
+        games: response.data.games || [],
+        isLoading: false,
+      });
+
+      return response.data;
+    } catch (error) {
+      const message = error.response?.data?.message || "Failed to generate schedule";
+
+      set({
+        isLoading: false,
+        error: message,
+      });
+
+      throw new Error(message);
+    }
+  },
+
+  /**
+   * Fetch upcoming games (future scheduled games)
+   */
+  getUpcomingGames: async (leagueId, limit = 10) => {
+    set({ isLoading: true, error: null });
+
+    try {
+      const response = await getUpcomingGamesRequest(leagueId, limit);
+      set({
+        upcomingGames: response.data.games || [],
+        isLoading: false,
+      });
+
+      return response.data.games;
+    } catch (error) {
+      const message = error.response?.data?.message || "Failed to fetch upcoming games";
+
+      set({
+        upcomingGames: [],
+        isLoading: false,
+        error: message,
+      });
+
+      throw new Error(message);
+    }
+  },
+
+  /**
+   * Update a game's score
+   * Also updates the game in local state
+   */
+  updateGameScore: async (gameId, scoreData) => {
+    set({ isLoading: true, error: null });
+
+    try {
+      const response = await updateGameScoreRequest(gameId, scoreData);
+      const updatedGame = response.data.game;
+
+      // Update the game in local state
+      set((state) => ({
+        games: state.games.map((g) =>
+          g._id === gameId ? updatedGame : g
+        ),
+        isLoading: false,
+      }));
+
+      return updatedGame;
+    } catch (error) {
+      const message = error.response?.data?.message || "Failed to update score";
+
+      set({
+        isLoading: false,
+        error: message,
+      });
+
+      throw new Error(message);
+    }
+  },
+
+  /**
+   * Clear all games for a league (delete schedule)
+   */
+  clearSchedule: async (leagueId) => {
+    set({ isLoading: true, error: null });
+
+    try {
+      const response = await clearScheduleRequest(leagueId);
+      set({
+        games: [],
+        upcomingGames: [],
+        isLoading: false,
+      });
+
+      return response.data;
+    } catch (error) {
+      const message = error.response?.data?.message || "Failed to clear schedule";
+
+      set({
+        isLoading: false,
+        error: message,
+      });
+
+      throw new Error(message);
+    }
+  },
+
+  // Clear games from local state
+  clearGames: () => set({ games: [], upcomingGames: [] }),
+
+  // Clear error state
   clearError: () => set({ error: null }),
 }));
