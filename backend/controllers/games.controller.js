@@ -1,6 +1,6 @@
 /**
  * games.controller.js
- * 
+ *
  * Controller for game/schedule-related API endpoints.
  * Handles:
  * - getGamesByLeagueId: Fetch all games for a league
@@ -47,12 +47,24 @@ const getGamesByLeagueId = async (req, res) => {
       .populate("byeTeam", "name teamName")
       .sort({ week: 1, createdAt: 1 });
 
+    const seasonStart = new Date(league.seasonStart);
+    const seasonEnd = new Date(league.seasonEnd);
+
+    seasonStart.setHours(0, 0, 0, 0);
+    seasonEnd.setHours(0, 0, 0, 0);
+
+    const totalDays =
+      Math.floor((seasonEnd - seasonStart) / (1000 * 60 * 60 * 24)) + 1;
+
+    const mode = totalDays <= 7 ? "tournament" : "league";
+
     return res.status(200).json({
       success: true,
       league: {
         _id: league._id,
         name: league.name,
       },
+      mode,
       games,
     });
   } catch (error) {
@@ -68,7 +80,7 @@ const getGamesByLeagueId = async (req, res) => {
 /**
  * POST /api/games/leagues/:leagueId/generate
  * Auto-generate a round-robin schedule for all teams in the league
- * 
+ *
  * Algorithm: Round-robin tournament scheduling
  * - Each team plays every other team once (single round-robin)
  * - Handles odd number of teams with bye weeks
@@ -97,7 +109,7 @@ const generateSchedule = async (req, res) => {
 
     // Get all active teams in the league
     const teams = await Team.find({ league: leagueId, isActive: true });
-    
+
     if (teams.length < 2) {
       return res.status(400).json({
         success: false,
@@ -113,8 +125,8 @@ const generateSchedule = async (req, res) => {
     }
 
     // Get team IDs for scheduling
-    let teamIds = teams.map(t => t._id.toString());
-    
+    let teamIds = teams.map((t) => t._id.toString());
+
     // If odd number of teams, add a "BYE" placeholder
     const hasbye = teamIds.length % 2 !== 0;
     if (hasbye) {
@@ -128,8 +140,17 @@ const generateSchedule = async (req, res) => {
     // Calculate game dates based on season
     const seasonStart = new Date(league.seasonStart);
     const seasonEnd = new Date(league.seasonEnd);
-    const totalDays = Math.floor((seasonEnd - seasonStart) / (1000 * 60 * 60 * 24));
-    const daysBetweenRounds = Math.floor(totalDays / numRounds) || 7; // Default to weekly
+
+    const startDay = new Date(seasonStart);
+    startDay.setHours(0, 0, 0, 0);
+
+    const endDay = new Date(seasonEnd);
+    endDay.setHours(0, 0, 0, 0);
+
+    const totalSeasonDays =
+      Math.floor((endDay - startDay) / (1000 * 60 * 60 * 24)) + 1;
+
+    const isTournament = totalSeasonDays <= 7;
 
     // Round-robin algorithm using rotation
     // Fix first team, rotate others
@@ -137,14 +158,40 @@ const generateSchedule = async (req, res) => {
     const fixed = teamIds[0];
     let rotating = teamIds.slice(1);
 
+    let roundsPerDay = 1;
+    let daysBetweenRounds = 7;
+
+    if (isTournament) {
+      roundsPerDay = Math.ceil(numRounds / totalSeasonDays);
+    } else {
+      // spread rounds across the season
+      const totalGaps = Math.max(1, numRounds - 1);
+      daysBetweenRounds = Math.max(
+        1,
+        Math.floor((totalSeasonDays - 1) / totalGaps),
+      );
+    }
+
     for (let round = 0; round < numRounds; round++) {
       // Calculate game date for this round
-      const gameDate = new Date(seasonStart);
-      gameDate.setDate(gameDate.getDate() + (round * daysBetweenRounds));
+      const gameDate = new Date(startDay);
+      let weekNumber;
+      const roundNumber = round + 1;
+
+      if (isTournament) {
+        const dayOffset = Math.floor(round / roundsPerDay);
+        gameDate.setDate(startDay.getDate() + dayOffset);
+
+        // for tournament mode, week is basically day bucket
+        weekNumber = dayOffset + 1;
+      } else {
+        gameDate.setDate(startDay.getDate() + round * daysBetweenRounds);
+        weekNumber = round + 1;
+      }
 
       // Create pairings for this round
       const roundTeams = [fixed, ...rotating];
-      
+
       for (let i = 0; i < gamesPerRound; i++) {
         const home = roundTeams[i];
         const away = roundTeams[numTeams - 1 - i];
@@ -153,8 +200,10 @@ const generateSchedule = async (req, res) => {
         if (home === "BYE") {
           games.push({
             league: leagueId,
-            week: round + 1,
-            gameDate: gameDate,
+            week: weekNumber,
+            round: roundNumber,
+            gameDate,
+            gameTime: "",
             isByeMatch: true,
             byeTeam: away,
             homeTeam: null,
@@ -164,8 +213,10 @@ const generateSchedule = async (req, res) => {
         } else if (away === "BYE") {
           games.push({
             league: leagueId,
-            week: round + 1,
-            gameDate: gameDate,
+            week: weekNumber,
+            round: roundNumber,
+            gameDate,
+            gameTime: "",
             isByeMatch: true,
             byeTeam: home,
             homeTeam: null,
@@ -175,10 +226,13 @@ const generateSchedule = async (req, res) => {
         } else {
           // Alternate home/away based on round to balance
           const isHomeFirst = round % 2 === 0;
+
           games.push({
             league: leagueId,
-            week: round + 1,
-            gameDate: gameDate,
+            week: weekNumber,
+            round: roundNumber,
+            gameDate,
+            gameTime: "",
             homeTeam: isHomeFirst ? home : away,
             awayTeam: isHomeFirst ? away : home,
             isByeMatch: false,
@@ -192,20 +246,22 @@ const generateSchedule = async (req, res) => {
     }
 
     // Insert all games into database
-    const createdGames = await Game.insertMany(games);
+    await Game.insertMany(games);
 
     // Populate team names for response
     const populatedGames = await Game.find({ league: leagueId })
       .populate("homeTeam", "name")
       .populate("awayTeam", "name")
       .populate("byeTeam", "name")
-      .sort({ week: 1, gameDate: 1 });
+      .sort({ gameDate: 1, round: 1, createdAt: 1 });
 
     return res.status(201).json({
       success: true,
-      message: `Schedule generated successfully! ${createdGames.length} games created.`,
-      totalGames: createdGames.length,
-      totalWeeks: numRounds,
+      message: `Schedule generated successfully! ${populatedGames.length} games created.`,
+      mode: isTournament ? "tournament" : "league",
+      totalGames: populatedGames.length,
+      totalRounds: numRounds,
+      totalDays: totalSeasonDays,
       games: populatedGames,
     });
   } catch (error) {
@@ -312,6 +368,102 @@ const updateGameScore = async (req, res) => {
 };
 
 /**
+ * PUT /api/games/:gameId/details
+ * Update schedule details for a game
+ */
+const updateGameDetails = async (req, res) => {
+  try {
+    const { gameId } = req.params;
+    const { gameDate, gameTime, location, week, round, status } = req.body;
+
+    if (!isValidObjectId(gameId)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid game id.",
+      });
+    }
+
+    const game = await Game.findById(gameId);
+    if (!game) {
+      return res.status(404).json({
+        success: false,
+        message: "Game not found.",
+      });
+    }
+
+    if (gameDate !== undefined) {
+      if (!gameDate) {
+        game.gameDate = null;
+      } else {
+        const parsedDate = new Date(gameDate);
+        if (Number.isNaN(parsedDate.getTime())) {
+          return res.status(400).json({
+            success: false,
+            message: "Invalid game date.",
+          });
+        }
+        game.gameDate = parsedDate;
+      }
+    }
+
+    if (gameTime !== undefined) {
+      game.gameTime = String(gameTime).trim();
+    }
+
+    if (location !== undefined) {
+      game.location = String(location).trim();
+    }
+
+    if (week !== undefined) {
+      const parsedWeek = Number(week);
+      if (!Number.isInteger(parsedWeek) || parsedWeek <= 0) {
+        return res.status(400).json({
+          success: false,
+          message: "Week must be a positive integer.",
+        });
+      }
+      game.week = parsedWeek;
+    }
+
+    if (round !== undefined) {
+      const parsedRound = Number(round);
+      if (!Number.isInteger(parsedRound) || parsedRound <= 0) {
+        return res.status(400).json({
+          success: false,
+          message: "Round must be a positive integer.",
+        });
+      }
+      game.round = parsedRound;
+    }
+
+    if (status !== undefined) {
+      game.status = status;
+    }
+
+    await game.save();
+
+    const updatedGame = await Game.findById(gameId)
+      .populate("homeTeam", "name")
+      .populate("awayTeam", "name")
+      .populate("byeTeam", "name");
+
+    return res.status(200).json({
+      success: true,
+      message: "Game details updated successfully.",
+      game: updatedGame,
+    });
+  } catch (error) {
+    console.error("Update game details error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: error.message || "Server error! Please try again.",
+      error: error.message,
+    });
+  }
+};
+
+/**
  * DELETE /api/games/leagues/:leagueId
  * Delete all games for a league (clear schedule)
  */
@@ -342,10 +494,11 @@ const clearSchedule = async (req, res) => {
   }
 };
 
-module.exports = { 
-  getGamesByLeagueId, 
-  generateSchedule, 
+module.exports = {
+  getGamesByLeagueId,
+  generateSchedule,
   getUpcomingGames,
   updateGameScore,
+  updateGameDetails,
   clearSchedule,
 };

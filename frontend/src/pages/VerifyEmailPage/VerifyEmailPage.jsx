@@ -12,24 +12,43 @@ const VerifyEmailPage = () => {
   const [code, setCode] = useState(["", "", "", "", "", ""]);
   const inputRefs = useRef([]);
 
-  const handleChange = (index, value) => {
+  const handlePaste = (e) => {
+    e.preventDefault();
+
+    const pasted = e.clipboardData
+      .getData("text")
+      .replace(/\D/g, "")
+      .slice(0, 6);
+
+    if (!pasted) return;
+
     const newCode = [...code];
 
-    if (value.length > 1) {
-      const pasted = value.slice(0, 6).split("");
-      for (let i = 0; i < 6; i++) {
-        newCode[i] = pasted[i] || "";
-      }
-      setCode(newCode);
-      const lastFilledIndex = newCode.findLastIndex((d) => d !== "");
-      const focusIndex = lastFilledIndex < 5 ? lastFilledIndex + 1 : 5;
-      inputRefs.current[focusIndex]?.focus();
-    } else {
-      newCode[index] = value;
-      setCode(newCode);
+    for (let i = 0; i < 6; i++) {
+      newCode[i] = pasted[i] || "";
     }
 
-    if (value && index < 5) {
+    setCode(newCode);
+
+    const nextIndex = pasted.length >= 6 ? 5 : pasted.length;
+
+    inputRefs.current[nextIndex]?.focus();
+  };
+
+  const handleChange = (index, value) => {
+    const cleanValue = value.replace(/\D/g, "");
+    const newCode = [...code];
+
+    if (!cleanValue) {
+      newCode[index] = "";
+      setCode(newCode);
+      return;
+    }
+
+    newCode[index] = cleanValue[0];
+    setCode(newCode);
+
+    if (index < 5) {
       inputRefs.current[index + 1]?.focus();
     }
   };
@@ -171,6 +190,7 @@ const VerifyEmailPage = () => {
                 value={digit}
                 onChange={(e) => handleChange(index, e.target.value)}
                 onKeyDown={(e) => handleKeyDown(index, e)}
+                onPaste={handlePaste}
                 disabled={isLoading}
                 style={{
                   width: "3.5rem",
@@ -179,7 +199,9 @@ const VerifyEmailPage = () => {
                   fontSize: "1.5rem",
                   fontFamily: "'Bebas Neue', sans-serif",
                   background: "var(--charcoal)",
-                  border: digit ? "2px solid var(--green)" : "2px solid var(--grey)",
+                  border: digit
+                    ? "2px solid var(--green)"
+                    : "2px solid var(--grey)",
                   color: "var(--white)",
                   transition: "border-color 0.2s",
                 }}

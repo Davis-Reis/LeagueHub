@@ -1,25 +1,26 @@
 /**
  * game.store.js
- * 
+ *
  * Zustand store for game/schedule state management.
  * Manages games array, loading states, and schedule operations.
  */
 
 import { create } from "zustand";
-import { 
+import {
   getGamesByLeagueIdRequest,
   generateScheduleRequest,
   getUpcomingGamesRequest,
   updateGameScoreRequest,
+  updateGameDetailsRequest,
   clearScheduleRequest,
 } from "../apis/game.api";
 
 export const useGameStore = create((set, get) => ({
   // State
-  games: [],              // All games for current league
-  upcomingGames: [],      // Filtered upcoming games
-  isLoading: false,       // Loading state for async operations
-  error: null,            // Error message if any operation fails
+  games: [], // All games for current league
+  upcomingGames: [], // Filtered upcoming games
+  isLoading: false, // Loading state for async operations
+  error: null, // Error message if any operation fails
 
   /**
    * Fetch all games for a specific league
@@ -32,6 +33,7 @@ export const useGameStore = create((set, get) => ({
       const response = await getGamesByLeagueIdRequest(leagueId);
       set({
         games: response.data.games || [],
+        mode: response.data.mode || "league",
         isLoading: false,
       });
 
@@ -65,7 +67,8 @@ export const useGameStore = create((set, get) => ({
 
       return response.data;
     } catch (error) {
-      const message = error.response?.data?.message || "Failed to generate schedule";
+      const message =
+        error.response?.data?.message || "Failed to generate schedule";
 
       set({
         isLoading: false,
@@ -91,7 +94,8 @@ export const useGameStore = create((set, get) => ({
 
       return response.data.games;
     } catch (error) {
-      const message = error.response?.data?.message || "Failed to fetch upcoming games";
+      const message =
+        error.response?.data?.message || "Failed to fetch upcoming games";
 
       set({
         upcomingGames: [],
@@ -116,15 +120,48 @@ export const useGameStore = create((set, get) => ({
 
       // Update the game in local state
       set((state) => ({
-        games: state.games.map((g) =>
-          g._id === gameId ? updatedGame : g
-        ),
+        games: state.games.map((g) => (g._id === gameId ? updatedGame : g)),
         isLoading: false,
       }));
 
       return updatedGame;
     } catch (error) {
       const message = error.response?.data?.message || "Failed to update score";
+
+      set({
+        isLoading: false,
+        error: message,
+      });
+
+      throw new Error(message);
+    }
+  },
+
+  /**
+   * Update a game's schedule details
+   * Also updates the game in local state
+   */
+  updateGameDetails: async (gameId, detailsData) => {
+    set({ isLoading: true, error: null });
+
+    try {
+      const response = await updateGameDetailsRequest(gameId, detailsData);
+      const updatedGame = response.data.game;
+
+      set((state) => ({
+        games: state.games.map((g) => (g._id === gameId ? updatedGame : g)),
+        upcomingGames: state.upcomingGames.map((g) =>
+          g._id === gameId ? updatedGame : g,
+        ),
+        isLoading: false,
+      }));
+
+      return updatedGame;
+    } catch (error) {
+      const message =
+        error.response?.data?.message ||
+        error.response?.data?.error ||
+        "Failed to update game details";
 
       set({
         isLoading: false,
@@ -151,7 +188,8 @@ export const useGameStore = create((set, get) => ({
 
       return response.data;
     } catch (error) {
-      const message = error.response?.data?.message || "Failed to clear schedule";
+      const message =
+        error.response?.data?.message || "Failed to clear schedule";
 
       set({
         isLoading: false,

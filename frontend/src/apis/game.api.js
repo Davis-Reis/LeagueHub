@@ -1,6 +1,6 @@
 /**
  * game.api.js
- * 
+ *
  * API request functions for game/schedule-related endpoints.
  * Handles schedule generation, game fetching, and score updates.
  */
@@ -36,6 +36,14 @@ export const getUpcomingGamesRequest = (leagueId, limit = 10) =>
  */
 export const updateGameScoreRequest = (gameId, scoreData) =>
   API.put(`games/${gameId}/score`, scoreData);
+
+/**
+ * Update the score for a specific game
+ * @param {string} gameId - The game's MongoDB ID
+ * @param {object} detailsData - Object containing scoreHome, scoreAway, and optional status
+ */
+export const updateGameDetailsRequest = (gameId, detailsData) =>
+  API.put(`games/${gameId}/details`, detailsData);
 
 /**
  * Clear all games for a league (delete schedule)

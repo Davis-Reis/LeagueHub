@@ -49,10 +49,10 @@ const createLeague = async (req, res) => {
       message: "Season Start and Season End must be valid dates.",
     });
   }
-  if (start >= end) {
+  if (start > end) {
     return res.status(400).json({
       success: false,
-      message: "Season Start must be before Season End.",
+      message: "Season Start must be on or before Season End.",
     });
   }
 
@@ -252,7 +252,7 @@ const updateLeague = async (req, res) => {
   if (
     updates.seasonStart &&
     updates.seasonEnd &&
-    updates.seasonStart >= updates.seasonEnd
+    updates.seasonStart > updates.seasonEnd
   ) {
     return res.status(400).json({
       success: false,
@@ -356,102 +356,6 @@ const restoreLeague = async (req, res) => {
   }
 };
 
-const generateLeagueSchedule = async (req, res) => {
-  try {
-    const { leagueId } = req.params;
-
-    const league = await League.findById(leagueId);
-
-    if (!league) {
-      return res.status(404).json({ message: "League not found." });
-    }
-
-    const teams = await Teams.find({ league: leagueId, isActive: true });
-
-    if (teams.length < 2) {
-      return res.status(400).json({
-        message: "Need at least 2 teams to generate a schedule",
-      });
-    }
-
-    const existingGames = await Games.find({ league: leagueId });
-
-    if (existingGames.length > 0) {
-      return res.status(400).json({
-        message: "Schedule already exists for this league.",
-      });
-    }
-
-    const rounds = generateRoundRobinSchedule(teams);
-
-    const gamesToInsert = [];
-    const schedulePreview = [];
-
-    rounds.forEach((round, roundIndex) => {
-      const weekMatches = [];
-
-      round.forEach((match) => {
-        const homeName =
-          match.homeTeam?.name || match.homeTeam?.teamName || "Unknown Team";
-        const awayName =
-          match.awayTeam?.name || match.awayTeam?.teamName || "Unknown Team";
-
-        if (match.isByeMatch) {
-          const actualTeam = match.homeTeam?.isBye
-            ? match.awayTeam
-            : match.homeTeam;
-
-          const actualTeamName =
-            actualTeam?.name || actualTeam?.teamName || "Unknown Team";
-
-          // save bye week to DB too
-          gamesToInsert.push({
-            league: leagueId,
-            week: roundIndex + 1,
-            isByeMatch: true,
-            byeTeam: actualTeam._id,
-            homeTeam: null,
-            awayTeam: null,
-            status: "scheduled",
-          });
-
-          // preview
-          weekMatches.push(`${actualTeamName} - BYE`);
-          return;
-        }
-
-        gamesToInsert.push({
-          league: leagueId,
-          homeTeam: match.homeTeam._id,
-          awayTeam: match.awayTeam._id,
-          week: roundIndex + 1,
-          isByeMatch: false,
-          byeTeam: null,
-          status: "scheduled",
-        });
-
-        weekMatches.push(`${homeName} vs ${awayName}`);
-      });
-
-      schedulePreview.push({
-        week: roundIndex + 1,
-        matches: weekMatches,
-      });
-    });
-
-    const createdGames = await Games.insertMany(gamesToInsert);
-
-    return res.status(201).json({
-      message: "Schedule generated successfully",
-      totalGames: createdGames.length,
-      schedulePreview,
-    });
-  } catch (error) {
-    console.error("Generate schedule error:", error);
-    return res.status(500).json({ message: "Server error! Please try again." });
-  }
-};
-
 module.exports = {
   createLeague,
   getAllLeagues,
@@ -460,5 +364,4 @@ module.exports = {
   updateLeague,
   deleteLeague,
   restoreLeague,
-  generateLeagueSchedule,
 };

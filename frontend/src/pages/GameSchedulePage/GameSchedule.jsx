@@ -29,7 +29,9 @@ const Icon = ({ name, size = 20, color = "currentColor" }) => {
     ),
     clock: <path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zM12 6v6l4 2" />,
     check: <path d="M20 6L9 17l-5-5" />,
-    mapPin: <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0zM12 13a3 3 0 1 0 0-6 3 3 0 0 0 0 6z" />,
+    mapPin: (
+      <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0zM12 13a3 3 0 1 0 0-6 3 3 0 0 0 0 6z" />
+    ),
   };
 
   return (
@@ -56,16 +58,33 @@ const GameSchedule = () => {
   const [league, setLeague] = useState(null);
   const [selectedWeek, setSelectedWeek] = useState(null);
   const [editingGame, setEditingGame] = useState(null);
+  const [editingScheduleGame, setEditingScheduleGame] = useState(null);
+
   const [scoreForm, setScoreForm] = useState({ scoreHome: 0, scoreAway: 0 });
 
+  const [scheduleForm, setScheduleForm] = useState({
+    gameDate: "",
+    gameTime: "",
+    location: "",
+  });
+
   // Store hooks
-  const { games, getGamesByLeagueId, updateGameScore, isLoading } = useGameStore(
+  const {
+    games,
+    mode,
+    getGamesByLeagueId,
+    updateGameScore,
+    updateGameDetails,
+    isLoading,
+  } = useGameStore(
     useShallow((state) => ({
       games: state.games,
+      mode: state.mode,
       getGamesByLeagueId: state.getGamesByLeagueId,
       updateGameScore: state.updateGameScore,
+      updateGameDetails: state.updateGameDetails,
       isLoading: state.isLoading,
-    }))
+    })),
   );
 
   const { getLeagueById } = useLeagueStore();
@@ -111,6 +130,17 @@ const GameSchedule = () => {
     }
   };
 
+  // Handle details submission
+  const handleScheduleSubmit = async (gameId) => {
+    try {
+      await updateGameDetails(gameId, scheduleForm);
+      toast.success("Schedule updated!");
+      setEditingScheduleGame(null);
+    } catch (error) {
+      toast.error(error.message || "Failed to update schedule.");
+    }
+  };
+
   // Format date for display
   const formatDate = (dateString) => {
     if (!dateString) return "TBD";
@@ -119,6 +149,22 @@ const GameSchedule = () => {
       weekday: "short",
       month: "short",
       day: "numeric",
+    });
+  };
+
+  // Format time for display
+  const formatTime = (timeString) => {
+    if (!timeString) return "TBD";
+
+    const [hour, minute] = timeString.split(":");
+    if (hour == null || minute == null) return timeString;
+
+    const date = new Date();
+    date.setHours(Number(hour), Number(minute), 0, 0);
+
+    return date.toLocaleTimeString("en-US", {
+      hour: "numeric",
+      minute: "2-digit",
     });
   };
 
@@ -155,6 +201,8 @@ const GameSchedule = () => {
       </div>
     );
   }
+
+  const scheduleLabel = mode === "tournament" ? "Day" : "Week";
 
   return (
     <div style={{ minHeight: "100vh", background: "var(--black)" }}>
@@ -261,8 +309,11 @@ const GameSchedule = () => {
           }}
         >
           {[
-            { label: "Total Weeks", value: weeks.length },
-            { label: "Games", value: games.filter((g) => !g.isByeMatch).length },
+            { label: `Total ${scheduleLabel}s`, value: weeks.length },
+            {
+              label: "Games",
+              value: games.filter((g) => !g.isByeMatch).length,
+            },
             {
               label: "Completed",
               value: games.filter((g) => g.status === "completed").length,
@@ -270,7 +321,7 @@ const GameSchedule = () => {
             {
               label: "Upcoming",
               value: games.filter(
-                (g) => g.status === "scheduled" && !g.isByeMatch
+                (g) => g.status === "scheduled" && !g.isByeMatch,
               ).length,
             },
           ].map((stat, i) => (
@@ -322,14 +373,15 @@ const GameSchedule = () => {
               background:
                 selectedWeek === null ? "var(--green)" : "transparent",
               border: `1px solid ${selectedWeek === null ? "var(--green)" : "var(--grey)"}`,
-              color: selectedWeek === null ? "var(--black)" : "var(--white-dim)",
+              color:
+                selectedWeek === null ? "var(--black)" : "var(--white-dim)",
               cursor: "pointer",
               fontWeight: 600,
               fontSize: "0.875rem",
               transition: "all 0.15s",
             }}
           >
-            All Weeks
+            All
           </button>
           {weeks.map((week) => (
             <button
@@ -338,7 +390,9 @@ const GameSchedule = () => {
               style={{
                 padding: "0.5rem 1rem",
                 background:
-                  selectedWeek === parseInt(week) ? "var(--green)" : "transparent",
+                  selectedWeek === parseInt(week)
+                    ? "var(--green)"
+                    : "transparent",
                 border: `1px solid ${selectedWeek === parseInt(week) ? "var(--green)" : "var(--grey)"}`,
                 color:
                   selectedWeek === parseInt(week)
@@ -350,7 +404,7 @@ const GameSchedule = () => {
                 transition: "all 0.15s",
               }}
             >
-              Week {week}
+              {scheduleLabel} {week}
             </button>
           ))}
         </div>
@@ -388,9 +442,14 @@ const GameSchedule = () => {
           </div>
         ) : (
           /* Games List by Week */
-          <div style={{ display: "flex", flexDirection: "column", gap: "2rem" }}>
+          <div
+            style={{ display: "flex", flexDirection: "column", gap: "2rem" }}
+          >
             {weeks
-              .filter((week) => selectedWeek === null || parseInt(week) === selectedWeek)
+              .filter(
+                (week) =>
+                  selectedWeek === null || parseInt(week) === selectedWeek,
+              )
               .map((week) => (
                 <div
                   key={week}
@@ -416,10 +475,14 @@ const GameSchedule = () => {
                         letterSpacing: "0.05em",
                       }}
                     >
-                      WEEK <span style={{ color: "var(--green)" }}>{week}</span>
+                      {scheduleLabel.toUpperCase()}{" "}
+                      <span style={{ color: "var(--green)" }}>{week}</span>
                     </h3>
                     <span
-                      style={{ fontSize: "0.75rem", color: "var(--white-muted)" }}
+                      style={{
+                        fontSize: "0.75rem",
+                        color: "var(--white-muted)",
+                      }}
                     >
                       {formatDate(gamesByWeek[week][0]?.gameDate)}
                     </span>
@@ -510,7 +573,9 @@ const GameSchedule = () => {
                                   color: "var(--green)",
                                 }}
                               >
-                                {(game.homeTeam?.name || "H").charAt(0).toUpperCase()}
+                                {(game.homeTeam?.name || "H")
+                                  .charAt(0)
+                                  .toUpperCase()}
                               </div>
                               <div>
                                 <div style={{ fontWeight: 500 }}>
@@ -530,7 +595,11 @@ const GameSchedule = () => {
                             {/* Score / VS */}
                             <div
                               style={{
-                                flex: 0,
+                                flex: 1, // makes it equal width
+                                display: "flex",
+                                flexDirection: "column",
+                                alignItems: "center",
+                                justifyContent: "center",
                                 padding: "0 2rem",
                                 textAlign: "center",
                               }}
@@ -587,7 +656,7 @@ const GameSchedule = () => {
                               )}
                               <div
                                 style={{
-                                  fontSize: "0.7rem",
+                                  fontSize: "0.75rem",
                                   color:
                                     game.status === "completed"
                                       ? "var(--green)"
@@ -597,7 +666,69 @@ const GameSchedule = () => {
                                   marginTop: "0.25rem",
                                 }}
                               >
-                                {game.status === "completed" ? "Final" : "Scheduled"}
+                                {game.status === "completed"
+                                  ? "Final"
+                                  : "Scheduled"}
+                              </div>
+
+                              <div
+                                style={{
+                                  marginTop: "0.5rem",
+                                  display: "flex",
+                                  flexDirection: "column",
+                                  alignItems: "center",
+                                  justifyContent: "center",
+                                  gap: "0.35rem",
+                                  fontSize: "0.75rem",
+                                  color: "var(--white-muted)",
+                                  width: "100%", // ✅ important
+                                }}
+                              >
+                                <div>{formatDate(game.gameDate)}</div>
+
+                                <div
+                                  style={{
+                                    display: "flex",
+                                    alignItems: "center",
+                                    justifyContent: "center",
+                                    gap: "0.4rem",
+                                    whiteSpace: "nowrap",
+                                  }}
+                                >
+                                  <Icon
+                                    name="clock"
+                                    size={14}
+                                    color="var(--white-muted)"
+                                  />
+                                  <span>{formatTime(game.gameTime)}</span>
+                                </div>
+
+                                <div
+                                  style={{
+                                    display: "flex",
+                                    alignItems: "center",
+                                    justifyContent: "center",
+                                    gap: "0.4rem",
+                                    maxWidth: "180px",
+                                  }}
+                                >
+                                  <Icon
+                                    name="mapPin"
+                                    size={14}
+                                    color="var(--white-muted)"
+                                  />
+                                  <span
+                                    style={{
+                                      overflow: "hidden",
+                                      textOverflow: "ellipsis",
+                                      whiteSpace: "nowrap",
+                                      display: "block",
+                                      maxWidth: "140px",
+                                    }}
+                                  >
+                                    {game.location || "TBD"}
+                                  </span>
+                                </div>
                               </div>
                             </div>
 
@@ -638,54 +769,100 @@ const GameSchedule = () => {
                                   color: "var(--green)",
                                 }}
                               >
-                                {(game.awayTeam?.name || "A").charAt(0).toUpperCase()}
+                                {(game.awayTeam?.name || "A")
+                                  .charAt(0)
+                                  .toUpperCase()}
                               </div>
                             </div>
 
                             {/* Action Button */}
-                            <div style={{ marginLeft: "1.5rem" }}>
-                              {game.status === "scheduled" ? (
-                                <button
-                                  onClick={() => {
-                                    setEditingGame(game._id);
-                                    setScoreForm({ scoreHome: 0, scoreAway: 0 });
-                                  }}
-                                  style={{
-                                    padding: "0.5rem 1rem",
-                                    background: "transparent",
-                                    border: "1px solid var(--grey)",
-                                    color: "var(--white-dim)",
-                                    cursor: "pointer",
-                                    fontSize: "0.75rem",
-                                    textTransform: "uppercase",
-                                    letterSpacing: "0.05em",
-                                    transition: "all 0.15s",
-                                  }}
-                                  onMouseEnter={(e) => {
-                                    e.currentTarget.style.borderColor = "var(--green)";
-                                    e.currentTarget.style.color = "var(--green)";
-                                  }}
-                                  onMouseLeave={(e) => {
-                                    e.currentTarget.style.borderColor = "var(--grey)";
-                                    e.currentTarget.style.color = "var(--white-dim)";
-                                  }}
-                                >
-                                  Enter Score
-                                </button>
-                              ) : (
-                                <div
-                                  style={{
-                                    display: "flex",
-                                    alignItems: "center",
-                                    gap: "0.5rem",
-                                    color: "var(--green)",
-                                    fontSize: "0.75rem",
-                                  }}
-                                >
-                                  <Icon name="check" size={16} color="var(--green)" />
-                                  Complete
-                                </div>
-                              )}
+                            <div
+                              style={{
+                                marginLeft: "1.5rem",
+                                display: "flex",
+                                flexDirection: "column",
+                                gap: "0.5rem",
+                              }}
+                            >
+                              <button
+                                onClick={() => {
+                                  setEditingScheduleGame(game._id);
+                                  setScheduleForm({
+                                    gameDate: game.gameDate
+                                      ? new Date(game.gameDate)
+                                          .toISOString()
+                                          .split("T")[0]
+                                      : "",
+                                    gameTime: game.gameTime || "",
+                                    location: game.location || "",
+                                  });
+                                }}
+                                style={{
+                                  padding: "0.5rem 1rem",
+                                  background: "transparent",
+                                  border: "1px solid var(--grey)",
+                                  color: "var(--white-dim)",
+                                  cursor: "pointer",
+                                  fontSize: "0.75rem",
+                                  textTransform: "uppercase",
+                                  letterSpacing: "0.05em",
+                                  transition: "all 0.15s",
+                                }}
+                                onMouseEnter={(e) => {
+                                  e.currentTarget.style.borderColor =
+                                    "var(--green)";
+                                  e.currentTarget.style.color = "var(--green)";
+                                }}
+                                onMouseLeave={(e) => {
+                                  e.currentTarget.style.borderColor =
+                                    "var(--grey)";
+                                  e.currentTarget.style.color =
+                                    "var(--white-dim)";
+                                }}
+                              >
+                                Edit Schedule
+                              </button>
+
+                              <button
+                                onClick={() => {
+                                  setEditingGame(game._id);
+                                  setScoreForm({
+                                    scoreHome: game.scoreHome ?? 0,
+                                    scoreAway: game.scoreAway ?? 0,
+                                  });
+                                }}
+                                style={{
+                                  padding: "0.5rem 1rem",
+                                  background: "transparent",
+                                  border: "1px solid var(--grey)",
+                                  color:
+                                    game.status === "completed"
+                                      ? "var(--green)"
+                                      : "var(--white-dim)",
+                                  cursor: "pointer",
+                                  fontSize: "0.75rem",
+                                  textTransform: "uppercase",
+                                  letterSpacing: "0.05em",
+                                  transition: "all 0.15s",
+                                }}
+                                onMouseEnter={(e) => {
+                                  e.currentTarget.style.borderColor =
+                                    "var(--green)";
+                                  e.currentTarget.style.color = "var(--green)";
+                                }}
+                                onMouseLeave={(e) => {
+                                  e.currentTarget.style.borderColor =
+                                    "var(--grey)";
+                                  e.currentTarget.style.color =
+                                    game.status === "completed"
+                                      ? "var(--green)"
+                                      : "var(--white-dim)";
+                                }}
+                              >
+                                {game.status === "completed"
+                                  ? "Edit Score"
+                                  : "Enter Score"}
+                              </button>
                             </div>
                           </>
                         )}
@@ -731,7 +908,16 @@ const GameSchedule = () => {
                   marginBottom: "1.5rem",
                 }}
               >
-                ENTER <span style={{ color: "var(--green)" }}>SCORE</span>
+                {games.find((g) => g._id === editingGame)?.status ===
+                "completed" ? (
+                  <>
+                    EDIT <span style={{ color: "var(--green)" }}>SCORE</span>
+                  </>
+                ) : (
+                  <>
+                    ENTER <span style={{ color: "var(--green)" }}>SCORE</span>
+                  </>
+                )}
               </h3>
 
               {(() => {
@@ -841,12 +1027,171 @@ const GameSchedule = () => {
                         onClick={() => handleScoreSubmit(editingGame)}
                         style={{ padding: "0.75rem 1.5rem" }}
                       >
-                        Save Score
+                        {games.find((g) => g._id === editingGame)?.status ===
+                        "completed"
+                          ? "Update Score"
+                          : "Save Score"}
                       </button>
                     </div>
                   </div>
                 );
               })()}
+            </div>
+          </div>
+        )}
+
+        {editingScheduleGame && (
+          <div
+            style={{
+              position: "fixed",
+              top: 0,
+              left: 0,
+              right: 0,
+              bottom: 0,
+              background: "rgba(0, 0, 0, 0.8)",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              zIndex: 1000,
+            }}
+            onClick={() => setEditingScheduleGame(null)}
+          >
+            <div
+              style={{
+                background: "var(--charcoal)",
+                border: "1px solid var(--grey)",
+                padding: "2rem",
+                maxWidth: "500px",
+                width: "100%",
+              }}
+              onClick={(e) => e.stopPropagation()}
+            >
+              <h3
+                style={{
+                  fontFamily: "'Bebas Neue', sans-serif",
+                  fontSize: "1.5rem",
+                  marginBottom: "1.5rem",
+                }}
+              >
+                EDIT <span style={{ color: "var(--green)" }}>SCHEDULE</span>
+              </h3>
+
+              <div
+                style={{
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: "1rem",
+                }}
+              >
+                <div>
+                  <label
+                    style={{
+                      display: "block",
+                      fontSize: "0.75rem",
+                      color: "var(--white-muted)",
+                      marginBottom: "0.5rem",
+                      textTransform: "uppercase",
+                    }}
+                  >
+                    Game Date
+                  </label>
+                  <input
+                    type="date"
+                    value={scheduleForm.gameDate}
+                    onChange={(e) =>
+                      setScheduleForm({
+                        ...scheduleForm,
+                        gameDate: e.target.value,
+                      })
+                    }
+                    style={{
+                      width: "100%",
+                      padding: "0.85rem 1rem",
+                    }}
+                  />
+                </div>
+
+                <div>
+                  <label
+                    style={{
+                      display: "block",
+                      fontSize: "0.75rem",
+                      color: "var(--white-muted)",
+                      marginBottom: "0.5rem",
+                      textTransform: "uppercase",
+                    }}
+                  >
+                    Game Time
+                  </label>
+                  <input
+                    type="time"
+                    value={scheduleForm.gameTime}
+                    onChange={(e) =>
+                      setScheduleForm({
+                        ...scheduleForm,
+                        gameTime: e.target.value,
+                      })
+                    }
+                    style={{
+                      width: "100%",
+                      padding: "0.85rem 1rem",
+                    }}
+                  />
+                </div>
+
+                <div>
+                  <label
+                    style={{
+                      display: "block",
+                      fontSize: "0.75rem",
+                      color: "var(--white-muted)",
+                      marginBottom: "0.5rem",
+                      textTransform: "uppercase",
+                    }}
+                  >
+                    Location
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="Enter location"
+                    value={scheduleForm.location}
+                    onChange={(e) =>
+                      setScheduleForm({
+                        ...scheduleForm,
+                        location: e.target.value,
+                      })
+                    }
+                    style={{
+                      width: "100%",
+                      padding: "0.85rem 1rem",
+                    }}
+                  />
+                </div>
+              </div>
+
+              <div
+                style={{
+                  display: "flex",
+                  gap: "1rem",
+                  justifyContent: "flex-end",
+                  marginTop: "1.5rem",
+                }}
+              >
+                <button
+                  className="outline"
+                  onClick={() => setEditingScheduleGame(null)}
+                  style={{ padding: "0.75rem 1.5rem" }}
+                >
+                  Cancel
+                </button>
+                <button
+                  className="primary"
+                  onClick={() => handleScheduleSubmit(editingScheduleGame)}
+                  style={{ padding: "0.75rem 1.5rem" }}
+                >
+                  Save Schedule
+                </button>
+              </div>
             </div>
           </div>
         )}

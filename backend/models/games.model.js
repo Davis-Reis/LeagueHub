@@ -36,12 +36,24 @@ const gameSchema = new mongoose.Schema(
       required: true,
     },
 
+    round: {
+      type: Number,
+      required: true,
+    },
+
     gameDate: {
       type: Date,
+      default: "",
+    },
+
+    gameTime: {
+      type: String,
+      default: "",
     },
 
     location: {
       type: String,
+      default: "",
     },
 
     scoreHome: {
@@ -64,7 +76,7 @@ const gameSchema = new mongoose.Schema(
 );
 
 gameSchema.index(
-  { league: 1, week: 1, homeTeam: 1, awayTeam: 1, byeTeam: 1 },
+  { league: 1, week: 1, round: 1, homeTeam: 1, awayTeam: 1, byeTeam: 1 },
   { unique: true, sparse: true },
 );
 

@@ -8,7 +8,6 @@ const {
   updateLeague,
   deleteLeague,
   restoreLeague,
-  generateLeagueSchedule,
 } = require("../controllers/leagues.controller");
 const { verifyLeagueRole } = require("../middlewares/verifyLeagueRole");
 const { requireVerified } = require("../middlewares/requireVerified");
@@ -43,12 +42,5 @@ router.patch(
   restoreLeague,
 );
 
-router.post(
-  "/:leagueId/generate-schedule",
-  verifyToken,
-  requireVerified,
-  verifyLeagueRole(["admin"]),
-  generateLeagueSchedule,
-);
 
 module.exports = router;

@@ -23,8 +23,13 @@ const VerifyEmailRoute = ({ children }) => {
 
   if (!hasCheckedAuth) return null;
 
-  if (!isAuthenticated) return <Navigate to="/login" replace />;
-  if (user?.isVerified) return <Navigate to="/" replace />;
+  if (!isAuthenticated || !user) {
+    return <Navigate to="/signup" replace />;
+  }
+
+  if (user.isVerified) {
+    return <Navigate to="/dashboard" replace />;
+  }
 
   return children;
 };
@@ -49,8 +54,13 @@ const RedirectAuthenticatedUser = ({ children }) => {
 
   if (!hasCheckedAuth) return null; // or a loader
 
-  if (isAuthenticated && user?.isVerified)
+  if (isAuthenticated && user && !user.isVerified) {
+    return <Navigate to="/verify-email" replace />;
+  }
+
+  if (isAuthenticated && user?.isVerified) {
     return <Navigate to="/dashboard" replace />;
+  }
 
   return children;
 };
