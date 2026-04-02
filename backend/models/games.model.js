@@ -79,12 +79,16 @@ const gameSchema = new mongoose.Schema(
       },
       type: {
         type: String,
-        enum: ["goal", "score_update", "game_started", "game_ended"],
+        enum: ["goal", "goal_reversed", "penalty", "penalty_reversed", "score_update", "game_started", "game_ended"],
         required: true,
       },
       team: {
         type: String,
         enum: ["home", "away"],
+      },
+      playerId: {
+        type: mongoose.Schema.Types.ObjectId,
+        default: null,
       },
       oldScore: {
         home: { type: Number, default: 0 },

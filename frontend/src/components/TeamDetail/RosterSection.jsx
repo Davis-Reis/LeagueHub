@@ -84,6 +84,7 @@ const RosterSection = ({
               <th style={{ ...thBase, textAlign: "left", width: "80px" }}>#</th>
               <th style={{ ...thBase, textAlign: "left" }}>Player</th>
               <th style={{ ...thBase, textAlign: "left" }}>Contact</th>
+              <th style={{ ...thBase, textAlign: "left", width: "100px" }}>Stats</th>
               <th style={{ ...thBase, textAlign: "left" }}>Access</th>
               <th
                 style={{
@@ -182,6 +183,20 @@ const RosterSection = ({
                           </span>
                         )}
                       </div>
+                    </div>
+                  </td>
+
+                  <td
+                    style={{
+                      padding: "1rem 1.5rem",
+                      borderBottom: cellBorder,
+                      color: "var(--white-dim)",
+                      textAlign: "center",
+                    }}
+                  >
+                    <div style={{ fontSize: "0.9rem" }}>
+                      <div>G: {player.goals || 0}</div>
+                      <div>P: {player.penTaken || 0}</div>
                     </div>
                   </td>
 

@@ -75,6 +75,12 @@ const GameSchedule = () => {
   const [selectedPlayer, setSelectedPlayer] = useState("");
   const [gamePlayers, setGamePlayers] = useState([]);
 
+  // Format jersey number for display
+  const formatJerseyNumber = (num) => {
+    if (num === 0 || num) return num;
+    return '??';
+  };
+
   // Store hooks
   const {
     games,
@@ -1200,17 +1206,18 @@ const GameSchedule = () => {
                         Record Goal
                       </div>
                       
-                      <div style={{ display: "flex", gap: "1rem", alignItems: "center" }}>
+                      <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem" }}>
                         <select
                           value={selectedPlayer}
                           onChange={(e) => setSelectedPlayer(e.target.value)}
                           style={{
-                            flex: 1,
+                            width: "100%",
                             padding: "0.75rem 1rem",
                             background: "var(--black)",
                             border: "1px solid var(--grey)",
                             color: "var(--white)",
                             fontSize: "0.9rem",
+                            minHeight: "2.5rem",
                           }}
                         >
                           <option value="">Select Player</option>
@@ -1221,11 +1228,29 @@ const GameSchedule = () => {
                             )
                             .map(player => (
                               <option key={player._id} value={player._id}>
-                                {player.name} ({player.teamName})
+                                {player.jerseyNumber ? `#${player.jerseyNumber} - ` : ''}{player.name}
                               </option>
                             ))}
                         </select>
-                        
+
+                        {selectedPlayer && (
+                          <div
+                            style={{
+                              padding: "0.5rem 1rem",
+                              background: "var(--charcoal)",
+                              border: "1px solid var(--green)",
+                              color: "var(--green)",
+                              fontSize: "0.9rem",
+                              fontWeight: 500,
+                              borderRadius: "4px",
+                            }}
+                          >
+                            Selected: {gamePlayers.find(p => p._id === selectedPlayer)?.jerseyNumber ? `#${gamePlayers.find(p => p._id === selectedPlayer)?.jerseyNumber} - ` : ''}{gamePlayers.find(p => p._id === selectedPlayer)?.name}
+                          </div>
+                        )}
+                      </div>
+                      
+                      <div style={{ display: "flex", gap: "1rem", alignItems: "center", justifyContent: "center" }}>
                         <button
                           onClick={() => handleRecordGoal(editingGame)}
                           style={{
@@ -1249,6 +1274,31 @@ const GameSchedule = () => {
                           }}
                         >
                           ⚽ Goal
+                        </button>
+
+                        <button
+                          onClick={() => handleRecordPenalty(editingGame)}
+                          style={{
+                            padding: "0.75rem 1.5rem",
+                            background: "#ffd700",
+                            border: "1px solid #ffd700",
+                            color: "var(--black)",
+                            cursor: "pointer",
+                            fontSize: "0.9rem",
+                            fontWeight: 600,
+                            textTransform: "uppercase",
+                            letterSpacing: "0.05em",
+                          }}
+                          onMouseEnter={(e) => {
+                            e.currentTarget.style.background = "transparent";
+                            e.currentTarget.style.color = "#ffd700";
+                          }}
+                          onMouseLeave={(e) => {
+                            e.currentTarget.style.background = "#ffd700";
+                            e.currentTarget.style.color = "var(--black)";
+                          }}
+                        >
+                          🟡 Penalty
                         </button>
                       </div>
                     </div>
@@ -1290,7 +1340,10 @@ const GameSchedule = () => {
           </div>
         )}
 
-        {editingScheduleGame && (
+        {/* Modals */}
+        <>
+          {/* Schedule Editing Modal */}
+          {editingScheduleGame && (
           <div
             style={{
               position: "fixed",
@@ -1559,6 +1612,7 @@ const GameSchedule = () => {
             </div>
           </div>
         )}
+        </>
       </div>
     </div>
   );
