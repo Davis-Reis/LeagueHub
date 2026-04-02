@@ -31,6 +31,7 @@ const {
   deleteTeam,
   removePlayerFromTeam,
   updatePlayer,
+  recordPlayerGoal,
 } = require("../controllers/teams.controller");
 
 const router = express.Router();
@@ -91,6 +92,14 @@ router.put(
   verifyToken,
   requireVerified,
   updatePlayer
+);
+
+//Record a goal for a player
+router.post(
+  "/:teamId/players/:playerId/goal",
+  verifyToken,
+  requireVerified,
+  recordPlayerGoal
 );
 
 //Remove a player from a team

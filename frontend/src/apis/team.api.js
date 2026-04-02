@@ -38,3 +38,7 @@ export const updatePlayerRequest = (teamId, playerId, playerData) =>
 // Remove a player from a team's roster
 export const removePlayerRequest = (teamId, playerId) =>
   API.delete(`teams/${teamId}/players/${playerId}`);
+
+// Record a goal for a player
+export const recordPlayerGoalRequest = (teamId, playerId, gameId) =>
+  API.post(`teams/${teamId}/players/${playerId}/goal`, { gameId });

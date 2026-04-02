@@ -42,9 +42,9 @@ const getGamesByLeagueId = async (req, res) => {
 
     // Get games
     const games = await Game.find({ league: leagueId })
-      .populate("homeTeam", "name teamName")
-      .populate("awayTeam", "name teamName")
-      .populate("byeTeam", "name teamName")
+      .populate("homeTeam", "name teamName players")
+      .populate("awayTeam", "name teamName players")
+      .populate("byeTeam", "name teamName players")
       .sort({ week: 1, createdAt: 1 });
 
     const seasonStart = new Date(league.seasonStart);
@@ -250,9 +250,9 @@ const generateSchedule = async (req, res) => {
 
     // Populate team names for response
     const populatedGames = await Game.find({ league: leagueId })
-      .populate("homeTeam", "name")
-      .populate("awayTeam", "name")
-      .populate("byeTeam", "name")
+      .populate("homeTeam", "name teamName players")
+      .populate("awayTeam", "name teamName players")
+      .populate("byeTeam", "name teamName players")
       .sort({ gameDate: 1, round: 1, createdAt: 1 });
 
     return res.status(201).json({
@@ -390,8 +390,8 @@ const updateGameScore = async (req, res) => {
 
     // Return populated game
     const updatedGame = await Game.findById(gameId)
-      .populate("homeTeam", "name")
-      .populate("awayTeam", "name");
+      .populate("homeTeam", "name teamName players")
+      .populate("awayTeam", "name teamName players");
 
     return res.status(200).json({
       success: true,
@@ -483,9 +483,9 @@ const updateGameDetails = async (req, res) => {
     await game.save();
 
     const updatedGame = await Game.findById(gameId)
-      .populate("homeTeam", "name")
-      .populate("awayTeam", "name")
-      .populate("byeTeam", "name");
+      .populate("homeTeam", "name teamName players")
+      .populate("awayTeam", "name teamName players")
+      .populate("byeTeam", "name teamName players");
 
     return res.status(200).json({
       success: true,
@@ -572,8 +572,8 @@ const startLiveGame = async (req, res) => {
     await game.save();
 
     const updatedGame = await Game.findById(gameId)
-      .populate("homeTeam", "name")
-      .populate("awayTeam", "name")
+      .populate("homeTeam", "name teamName players")
+      .populate("awayTeam", "name teamName players")
       .populate("league", "name sportType");
 
     return res.status(200).json({
@@ -628,8 +628,8 @@ const endLiveGame = async (req, res) => {
     await game.save();
 
     const updatedGame = await Game.findById(gameId)
-      .populate("homeTeam", "name")
-      .populate("awayTeam", "name")
+      .populate("homeTeam", "name teamName players")
+      .populate("awayTeam", "name teamName players")
       .populate("league", "name sportType");
 
     return res.status(200).json({

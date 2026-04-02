@@ -22,6 +22,7 @@ import {
   addPlayerToTeamRequest,
   updatePlayerRequest,
   removePlayerRequest,
+  recordPlayerGoalRequest,
 } from "../apis/team.api";
 
 /**
@@ -267,6 +268,38 @@ export const useTeamStore = create((set) => ({
       return response.data;
     } catch (error) {
       const message = error.response?.data?.message || "Failed to remove player";
+      set({
+        error: message,
+        isLoading: false,
+      });
+      throw new Error(message);
+    }
+  },
+
+  /**
+   * Record a goal for a player and update the game score
+   * @param {string} teamId - The team ID
+   * @param {string} playerId - The player ID
+   * @param {string} gameId - The game ID
+   * @returns {Object} Response data with updated player and game info
+   */
+  recordPlayerGoal: async (teamId, playerId, gameId) => {
+    set({ error: null, isLoading: true });
+
+    try {
+      const response = await recordPlayerGoalRequest(teamId, playerId, gameId);
+
+      // Update the team with the player's new goal count
+      set((state) => ({
+        teams: state.teams.map((team) =>
+          team._id === response.data.player._id ? response.data.team : team
+        ),
+        isLoading: false,
+      }));
+
+      return response.data;
+    } catch (error) {
+      const message = error.response?.data?.message || "Failed to record goal";
       set({
         error: message,
         isLoading: false,

@@ -18,6 +18,7 @@ import { useShallow } from "zustand/react/shallow";
 import Navbar from "../../components/Navbar";
 import { useGameStore } from "../../stores/game.store";
 import { useLeagueStore } from "../../stores/league.store";
+import { useTeamStore } from "../../stores/team.store";
 
 /**
  * Icon component for SVG icons
@@ -71,6 +72,9 @@ const GameSchedule = () => {
   const [eventLogGame, setEventLogGame] = useState(null);
   const [gameEvents, setGameEvents] = useState([]);
 
+  const [selectedPlayer, setSelectedPlayer] = useState("");
+  const [gamePlayers, setGamePlayers] = useState([]);
+
   // Store hooks
   const {
     games,
@@ -98,6 +102,8 @@ const GameSchedule = () => {
 
   const { getLeagueById } = useLeagueStore();
 
+  const { getLeagueTeams, recordPlayerGoal } = useTeamStore();
+
   // Fetch data on mount
   useEffect(() => {
     const fetchData = async () => {
@@ -105,6 +111,22 @@ const GameSchedule = () => {
         const leagueData = await getLeagueById(leagueId);
         setLeague(leagueData);
         await getGamesByLeagueId(leagueId);
+        
+        // Fetch teams to get player data
+        const teamsData = await getLeagueTeams(leagueId);
+        
+        // Combine all players from all teams
+        const allPlayers = [];
+        teamsData.forEach(team => {
+          team.players.forEach(player => {
+            allPlayers.push({
+              ...player,
+              teamId: team._id,
+              teamName: team.name,
+            });
+          });
+        });
+        setGamePlayers(allPlayers);
       } catch (error) {
         toast.error("Failed to load schedule");
       }
@@ -148,6 +170,32 @@ const GameSchedule = () => {
       setEventLogGame(gameId);
     } catch (error) {
       toast.error("Failed to load event log");
+    }
+  };
+
+  // Handle goal recording
+  const handleRecordGoal = async (gameId) => {
+    if (!selectedPlayer) {
+      toast.error("Please select a player");
+      return;
+    }
+
+    try {
+      const player = gamePlayers.find(p => p._id === selectedPlayer);
+      if (!player) {
+        toast.error("Player not found");
+        return;
+      }
+
+      await recordPlayerGoal(player.teamId, selectedPlayer, gameId);
+      
+      // Refresh the games data to show updated scores
+      await getGamesByLeagueId(leagueId);
+      
+      toast.success(`Goal recorded for ${player.name}!`);
+      setSelectedPlayer("");
+    } catch (error) {
+      toast.error(error.message || "Failed to record goal");
     }
   };
 
@@ -861,6 +909,30 @@ const GameSchedule = () => {
                                     scoreHome: game.scoreHome ?? 0,
                                     scoreAway: game.scoreAway ?? 0,
                                   });
+                                  // Populate players from both teams
+                                  const players = [];
+                                  if (game.homeTeam?.players) {
+                                    game.homeTeam.players.forEach(player => {
+                                      players.push({
+                                        _id: player._id,
+                                        name: player.name,
+                                        teamId: game.homeTeam._id,
+                                        teamName: game.homeTeam.name,
+                                      });
+                                    });
+                                  }
+                                  if (game.awayTeam?.players) {
+                                    game.awayTeam.players.forEach(player => {
+                                      players.push({
+                                        _id: player._id,
+                                        name: player.name,
+                                        teamId: game.awayTeam._id,
+                                        teamName: game.awayTeam.name,
+                                      });
+                                    });
+                                  }
+                                  setGamePlayers(players);
+                                  setSelectedPlayer("");
                                 }}
                                 style={{
                                   padding: "0.5rem 1rem",
@@ -1017,7 +1089,11 @@ const GameSchedule = () => {
               justifyContent: "center",
               zIndex: 1000,
             }}
-            onClick={() => setEditingGame(null)}
+            onClick={() => {
+              setEditingGame(null);
+              setGamePlayers([]);
+              setSelectedPlayer("");
+            }}
           >
             <div
               style={{
@@ -1036,32 +1112,26 @@ const GameSchedule = () => {
                   marginBottom: "1.5rem",
                 }}
               >
-                {games.find((g) => g._id === editingGame)?.status ===
-                "completed" ? (
-                  <>
-                    EDIT <span style={{ color: "var(--green)" }}>SCORE</span>
-                  </>
-                ) : (
-                  <>
-                    ENTER <span style={{ color: "var(--green)" }}>SCORE</span>
-                  </>
-                )}
+                RECORD <span style={{ color: "var(--green)" }}>GOALS</span>
               </h3>
 
               {(() => {
                 const game = games.find((g) => g._id === editingGame);
                 return (
                   <div>
+                    {/* Current Score Display */}
                     <div
                       style={{
-                        display: "grid",
-                        gridTemplateColumns: "1fr auto 1fr",
-                        gap: "1rem",
+                        display: "flex",
+                        justifyContent: "center",
                         alignItems: "center",
-                        marginBottom: "1.5rem",
+                        gap: "2rem",
+                        marginBottom: "2rem",
+                        padding: "1rem",
+                        background: "var(--black)",
+                        borderRadius: "8px",
                       }}
                     >
-                      {/* Home Score */}
                       <div style={{ textAlign: "center" }}>
                         <div
                           style={{
@@ -1073,37 +1143,27 @@ const GameSchedule = () => {
                         >
                           {game?.homeTeam?.name || "Home"}
                         </div>
-                        <input
-                          type="number"
-                          min="0"
-                          value={scoreForm.scoreHome}
-                          onChange={(e) =>
-                            setScoreForm({
-                              ...scoreForm,
-                              scoreHome: parseInt(e.target.value) || 0,
-                            })
-                          }
+                        <div
                           style={{
-                            width: "100%",
-                            textAlign: "center",
                             fontFamily: "'Bebas Neue', sans-serif",
-                            fontSize: "2rem",
-                            padding: "1rem",
+                            fontSize: "3rem",
+                            color: "var(--green)",
                           }}
-                        />
+                        >
+                          {game?.scoreHome || 0}
+                        </div>
                       </div>
 
                       <div
                         style={{
                           fontFamily: "'Bebas Neue', sans-serif",
-                          fontSize: "1.5rem",
+                          fontSize: "2rem",
                           color: "var(--white-muted)",
                         }}
                       >
                         -
                       </div>
 
-                      {/* Away Score */}
                       <div style={{ textAlign: "center" }}>
                         <div
                           style={{
@@ -1115,24 +1175,81 @@ const GameSchedule = () => {
                         >
                           {game?.awayTeam?.name || "Away"}
                         </div>
-                        <input
-                          type="number"
-                          min="0"
-                          value={scoreForm.scoreAway}
-                          onChange={(e) =>
-                            setScoreForm({
-                              ...scoreForm,
-                              scoreAway: parseInt(e.target.value) || 0,
-                            })
-                          }
+                        <div
                           style={{
-                            width: "100%",
-                            textAlign: "center",
                             fontFamily: "'Bebas Neue', sans-serif",
-                            fontSize: "2rem",
-                            padding: "1rem",
+                            fontSize: "3rem",
+                            color: "var(--green)",
                           }}
-                        />
+                        >
+                          {game?.scoreAway || 0}
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Goal Recording Section */}
+                    <div style={{ marginBottom: "2rem" }}>
+                      <div
+                        style={{
+                          fontSize: "0.75rem",
+                          color: "var(--white-muted)",
+                          textTransform: "uppercase",
+                          marginBottom: "0.5rem",
+                        }}
+                      >
+                        Record Goal
+                      </div>
+                      
+                      <div style={{ display: "flex", gap: "1rem", alignItems: "center" }}>
+                        <select
+                          value={selectedPlayer}
+                          onChange={(e) => setSelectedPlayer(e.target.value)}
+                          style={{
+                            flex: 1,
+                            padding: "0.75rem 1rem",
+                            background: "var(--black)",
+                            border: "1px solid var(--grey)",
+                            color: "var(--white)",
+                            fontSize: "0.9rem",
+                          }}
+                        >
+                          <option value="">Select Player</option>
+                          {gamePlayers
+                            .filter(player => 
+                              game?.homeTeam?._id === player.teamId || 
+                              game?.awayTeam?._id === player.teamId
+                            )
+                            .map(player => (
+                              <option key={player._id} value={player._id}>
+                                {player.name} ({player.teamName})
+                              </option>
+                            ))}
+                        </select>
+                        
+                        <button
+                          onClick={() => handleRecordGoal(editingGame)}
+                          style={{
+                            padding: "0.75rem 1.5rem",
+                            background: "var(--green)",
+                            border: "1px solid var(--green)",
+                            color: "var(--black)",
+                            cursor: "pointer",
+                            fontSize: "0.9rem",
+                            fontWeight: 600,
+                            textTransform: "uppercase",
+                            letterSpacing: "0.05em",
+                          }}
+                          onMouseEnter={(e) => {
+                            e.currentTarget.style.background = "transparent";
+                            e.currentTarget.style.color = "var(--green)";
+                          }}
+                          onMouseLeave={(e) => {
+                            e.currentTarget.style.background = "var(--green)";
+                            e.currentTarget.style.color = "var(--black)";
+                          }}
+                        >
+                          ⚽ Goal
+                        </button>
                       </div>
                     </div>
 
@@ -1145,20 +1262,25 @@ const GameSchedule = () => {
                     >
                       <button
                         className="outline"
-                        onClick={() => setEditingGame(null)}
+                        onClick={() => {
+                          setEditingGame(null);
+                          setGamePlayers([]);
+                          setSelectedPlayer("");
+                        }}
                         style={{ padding: "0.75rem 1.5rem" }}
                       >
                         Cancel
                       </button>
                       <button
                         className="primary"
-                        onClick={() => handleScoreSubmit(editingGame)}
+                        onClick={() => {
+                          setEditingGame(null);
+                          setGamePlayers([]);
+                          setSelectedPlayer("");
+                        }}
                         style={{ padding: "0.75rem 1.5rem" }}
                       >
-                        {games.find((g) => g._id === editingGame)?.status ===
-                        "completed"
-                          ? "Update Score"
-                          : "Save Score"}
+                        Close
                       </button>
                     </div>
                   </div>

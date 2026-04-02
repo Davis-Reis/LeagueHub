@@ -586,6 +586,120 @@ const updatePlayer = async (req, res) => {
   }
 };
 
+/**
+ * POST /api/teams/:teamId/players/:playerId/goal
+ * Record a goal for a player and update the corresponding game score
+ *
+ * Required: gameId in request body
+ * Increments player's goals count and the appropriate team's score in the game
+ */
+const recordPlayerGoal = async (req, res) => {
+  const { teamId, playerId } = req.params;
+  const { gameId } = req.body;
+
+  // Validate IDs
+  if (!isValidObjectId(teamId)) {
+    return res
+      .status(400)
+      .json({ success: false, message: "Invalid team id." });
+  }
+
+  if (!isValidObjectId(playerId)) {
+    return res
+      .status(400)
+      .json({ success: false, message: "Invalid player id." });
+  }
+
+  if (!isValidObjectId(gameId)) {
+    return res
+      .status(400)
+      .json({ success: false, message: "Invalid game id." });
+  }
+
+  try {
+    const team = await Team.findById(teamId);
+    if (!team || !team.isActive) {
+      return res
+        .status(404)
+        .json({ success: false, message: "Team not found." });
+    }
+
+    // Find the player in the team's roster
+    const player = team.players.id(playerId);
+    if (!player) {
+      return res
+        .status(404)
+        .json({ success: false, message: "Player not found in team." });
+    }
+
+    // Import Game model here to avoid circular dependencies
+    const Game = require("../models/games.model");
+    const game = await Game.findById(gameId);
+    if (!game) {
+      return res
+        .status(404)
+        .json({ success: false, message: "Game not found." });
+    }
+
+    // Determine which team scored and update the game score
+    let isHomeTeam = false;
+    if (game.homeTeam.toString() === teamId) {
+      game.scoreHome += 1;
+      isHomeTeam = true;
+    } else if (game.awayTeam.toString() === teamId) {
+      game.scoreAway += 1;
+      isHomeTeam = false;
+    } else {
+      return res
+        .status(400)
+        .json({ success: false, message: "Team is not playing in this game." });
+    }
+
+    // Increment player's goal count
+    player.goals += 1;
+
+    // Record the goal event in the game's event log
+    game.eventLog.push({
+      type: "goal",
+      team: isHomeTeam ? "home" : "away",
+      oldScore: {
+        home: game.scoreHome - 1,
+        away: game.scoreAway - (isHomeTeam ? 0 : 1),
+      },
+      newScore: {
+        home: game.scoreHome,
+        away: game.scoreAway,
+      },
+      description: `${player.name} scored for ${team.name} (${game.scoreHome}-${game.scoreAway})`,
+    });
+
+    // Save both team and game
+    await team.save();
+    await game.save();
+
+    return res.status(200).json({
+      success: true,
+      message: "Goal recorded successfully.",
+      player: {
+        _id: player._id,
+        name: player.name,
+        goals: player.goals,
+      },
+      game: {
+        _id: game._id,
+        scoreHome: game.scoreHome,
+        scoreAway: game.scoreAway,
+      },
+    });
+  } catch (error) {
+    return res.status(500).json({
+      success: false,
+      message: "Server error! Please try again.",
+      error: error.message,
+    });
+  }
+};
+
 // Export all controller functions for use in routes
 module.exports = {
   addTeam,
@@ -596,4 +710,5 @@ module.exports = {
   deleteTeam,
   removePlayerFromTeam,
   updatePlayer,
+  recordPlayerGoal,
 };
