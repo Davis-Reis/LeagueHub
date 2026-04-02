@@ -11,6 +11,7 @@ const {
 } = require("../controllers/leagues.controller");
 const { verifyLeagueRole } = require("../middlewares/verifyLeagueRole");
 const { requireVerified } = require("../middlewares/requireVerified");
+const { checkLeagueRole } = require("../middlewares/checkLeagueRole");
 
 const router = express.Router();
 
@@ -42,5 +43,11 @@ router.patch(
   restoreLeague,
 );
 
+router.get(
+  "/:leagueId/membership/me",
+  verifyToken,
+  requireVerified,
+  checkLeagueRole,
+);
 
 module.exports = router;

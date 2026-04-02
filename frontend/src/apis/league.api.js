@@ -12,3 +12,5 @@ export const adminLeaguesRequest = (userId) =>
   API.get(`leagues/admin/${userId}`);
 export const generateLeagueScheduleRequest = (leagueId) =>
   API.post(`leagues/${leagueId}/generate-schedule`);
+export const checkLeagueRoleRequest = (leagueId) =>
+  API.get(`/leagues/${leagueId}/membership/me`);

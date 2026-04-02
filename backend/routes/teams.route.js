@@ -1,9 +1,9 @@
 /**
  * team.route.js
- * 
+ *
  * Express router for team-related API endpoints.
  * All routes require authentication (verifyToken) and email verification (requireVerified).
- * 
+ *
  * Routes:
  * POST   /league/:leagueId           - Create a new team (admin only)
  * GET    /league/:leagueId           - Get all teams in a league
@@ -35,38 +35,28 @@ const {
 
 const router = express.Router();
 
-
 //Add a new team to a league
 router.post(
   "/league/:leagueId",
   verifyToken,
   requireVerified,
   verifyLeagueRole(["admin"]),
-  addTeam
+  addTeam,
 );
 
 //Get all teams for a league
-router.get(
-  "/league/:leagueId",
-  verifyToken,
-  requireVerified,
-  getLeagueTeams
-);
+router.get("/league/:leagueId", verifyToken, requireVerified, getLeagueTeams);
 
 //Get a single team by ID
-router.get(
-  "/:teamId",
-  verifyToken,
-  requireVerified,
-  getTeamById
-);
+router.get("/:teamId", verifyToken, requireVerified, getTeamById);
 
 //Update a team
 router.put(
   "/:teamId",
   verifyToken,
   requireVerified,
-  updateTeam
+  verifyLeagueRole(["admin"]),
+  updateTeam,
 );
 
 //Delete a team
@@ -74,7 +64,8 @@ router.delete(
   "/:teamId",
   verifyToken,
   requireVerified,
-  deleteTeam
+  verifyLeagueRole(["admin"]),
+  deleteTeam,
 );
 
 //Add a player to a team roster
@@ -82,7 +73,8 @@ router.post(
   "/:teamId/players",
   verifyToken,
   requireVerified,
-  addPlayerToTeam
+  verifyLeagueRole(["admin"]),
+  addPlayerToTeam,
 );
 
 //Update a player
@@ -90,7 +82,8 @@ router.put(
   "/:teamId/players/:playerId",
   verifyToken,
   requireVerified,
-  updatePlayer
+  verifyLeagueRole(["admin"]),
+  updatePlayer,
 );
 
 //Remove a player from a team
@@ -98,7 +91,8 @@ router.delete(
   "/:teamId/players/:playerId",
   verifyToken,
   requireVerified,
-  removePlayerFromTeam
+  verifyLeagueRole(["admin"]),
+  removePlayerFromTeam,
 );
 
 module.exports = router;

@@ -23,6 +23,7 @@ const {
   updateGameDetails,
   clearSchedule,
 } = require("../controllers/games.controller");
+const { verifyLeagueRole } = require("../middlewares/verifyLeagueRole");
 
 const router = express.Router();
 
@@ -39,6 +40,7 @@ router.post(
   "/leagues/:leagueId/generate",
   verifyToken,
   requireVerified,
+  verifyLeagueRole(["admin"]),
   generateSchedule,
 );
 

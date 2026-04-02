@@ -16,6 +16,7 @@ import LeagueDetailPage from "./pages/LeagueDetailPage/LeagueDetailPage";
 import TeamDetailPage from "./pages/TeamDetailPage/TeamDetailPage";
 import GameSchedule from "./pages/GameSchedulePage/GameSchedule";
 import AcceptInvitePage from "./pages/AcceptInvitePage/AcceptInvitePage";
+import RoleDummyPage from "./pages/RoleDemoPage";
 
 const VerifyEmailRoute = ({ children }) => {
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
@@ -142,6 +143,15 @@ function App() {
           element={
             <ProtectedRoute>
               <TeamDetailPage />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/dashboard/league/:leagueId/role-demo"
+          element={
+            <ProtectedRoute>
+              <RoleDummyPage />
             </ProtectedRoute>
           }
         />
