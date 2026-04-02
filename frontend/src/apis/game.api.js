@@ -51,3 +51,23 @@ export const updateGameDetailsRequest = (gameId, detailsData) =>
  */
 export const clearScheduleRequest = (leagueId) =>
   API.delete(`games/leagues/${leagueId}`);
+
+/**
+ * Start a live game
+ * @param {string} gameId - The game's MongoDB ID
+ */
+export const startLiveGameRequest = (gameId) =>
+  API.put(`games/${gameId}/start`);
+
+/**
+ * End a live game
+ * @param {string} gameId - The game's MongoDB ID
+ */
+export const endLiveGameRequest = (gameId) =>
+  API.put(`games/${gameId}/end`);
+
+/**
+ * Get all live games (public)
+ */
+export const getLiveGamesRequest = () =>
+  API.get(`games/live`);

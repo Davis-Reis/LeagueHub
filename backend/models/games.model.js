@@ -68,7 +68,7 @@ const gameSchema = new mongoose.Schema(
 
     status: {
       type: String,
-      enum: ["scheduled", "completed", "cancelled"],
+      enum: ["scheduled", "live", "completed", "cancelled"],
       default: "scheduled",
     },
   },

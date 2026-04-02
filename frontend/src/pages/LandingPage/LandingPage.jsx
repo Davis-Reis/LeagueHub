@@ -1,5 +1,6 @@
 import { useNavigate } from "react-router-dom";
 import { useAuthStore } from "../../stores/auth.store";
+import { useGameStore } from "../../stores/game.store";
 import { useEffect, useRef, useState } from "react";
 import Navbar from "../../components/Navbar";
 
@@ -97,11 +98,29 @@ const useInView = (threshold = 0.3) => {
 const LandingPage = () => {
   const navigate = useNavigate();
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
+  const { liveGames, getLiveGames } = useGameStore();
 
   const [featuresRef, featuresInView] = useInView(0.4);
   const [sportsRef, sportsInView] = useInView(0.5);
   const [howRef, howInView] = useInView(0.35);
   const [ctaRef, ctaInView] = useInView(0.5);
+
+  // Fetch live games on mount
+  useEffect(() => {
+    const fetchLiveGames = async () => {
+      try {
+        await getLiveGames();
+      } catch (error) {
+        console.error("Failed to fetch live games:", error);
+      }
+    };
+
+    fetchLiveGames();
+
+    // Refresh live games every 5 seconds for more responsive updates
+    const interval = setInterval(fetchLiveGames, 5000);
+    return () => clearInterval(interval);
+  }, [getLiveGames]);
 
   return (
     <div style={{ minHeight: "100vh", overflow: "hidden" }}>
@@ -309,6 +328,199 @@ const LandingPage = () => {
           </div>
         </div>
       </section>
+
+      {/* LIVE GAMES SECTION */}
+      {liveGames.length > 0 && (
+        <section
+          style={{
+            padding: "4rem 0",
+            background: "var(--charcoal)",
+            borderTop: "1px solid var(--grey)",
+            borderBottom: "1px solid var(--grey)",
+          }}
+        >
+          <Container>
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                marginBottom: "2rem",
+              }}
+            >
+              <div>
+                <div
+                  style={{
+                    fontSize: "0.75rem",
+                    textTransform: "uppercase",
+                    letterSpacing: "0.2em",
+                    color: "var(--green)",
+                    marginBottom: "0.5rem",
+                  }}
+                >
+                  Live Now
+                </div>
+                <h2 style={{ marginBottom: "0.5rem" }}>
+                  Games in Progress
+                </h2>
+                <p style={{ color: "var(--white-muted)" }}>
+                  Follow live scores from leagues around the world
+                </p>
+              </div>
+              <div
+                style={{
+                  width: "60px",
+                  height: "60px",
+                  background: "var(--green)",
+                  borderRadius: "50%",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  animation: "pulse 2s infinite",
+                }}
+              >
+                <div
+                  style={{
+                    width: "20px",
+                    height: "20px",
+                    background: "var(--black)",
+                    borderRadius: "50%",
+                  }}
+                />
+              </div>
+            </div>
+
+            <div
+              style={{
+                display: "grid",
+                gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))",
+                gap: "1.5rem",
+              }}
+            >
+              {liveGames.map((game) => (
+                <div
+                  key={game._id}
+                  style={{
+                    background: "var(--black)",
+                    border: "1px solid var(--grey)",
+                    padding: "1.5rem",
+                    borderRadius: "8px",
+                  }}
+                >
+                  <div
+                    style={{
+                      display: "flex",
+                      justifyContent: "space-between",
+                      alignItems: "center",
+                      marginBottom: "1rem",
+                    }}
+                  >
+                    <div
+                      style={{
+                        fontSize: "0.75rem",
+                        color: "var(--white-muted)",
+                        textTransform: "uppercase",
+                        letterSpacing: "0.1em",
+                      }}
+                    >
+                      {game.league?.name} • {game.league?.sportType}
+                    </div>
+                    <div
+                      style={{
+                        width: "8px",
+                        height: "8px",
+                        background: "var(--green)",
+                        borderRadius: "50%",
+                        animation: "pulse 2s infinite",
+                      }}
+                    />
+                  </div>
+
+                  <div
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                      marginBottom: "1rem",
+                    }}
+                  >
+                    <div style={{ flex: 1 }}>
+                      <div style={{ fontWeight: 500, marginBottom: "0.25rem" }}>
+                        {game.homeTeam?.name || "Home Team"}
+                      </div>
+                      <div
+                        style={{
+                          fontSize: "0.75rem",
+                          color: "var(--white-muted)",
+                        }}
+                      >
+                        HOME
+                      </div>
+                    </div>
+
+                    <div
+                      style={{
+                        fontFamily: "'Bebas Neue', sans-serif",
+                        fontSize: "2rem",
+                        color: "var(--green)",
+                        margin: "0 1rem",
+                      }}
+                    >
+                      {game.scoreHome ?? 0}
+                    </div>
+                  </div>
+
+                  <div
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                    }}
+                  >
+                    <div style={{ flex: 1 }}>
+                      <div style={{ fontWeight: 500, marginBottom: "0.25rem" }}>
+                        {game.awayTeam?.name || "Away Team"}
+                      </div>
+                      <div
+                        style={{
+                          fontSize: "0.75rem",
+                          color: "var(--white-muted)",
+                        }}
+                      >
+                        AWAY
+                      </div>
+                    </div>
+
+                    <div
+                      style={{
+                        fontFamily: "'Bebas Neue', sans-serif",
+                        fontSize: "2rem",
+                        color: "var(--green)",
+                        margin: "0 1rem",
+                      }}
+                    >
+                      {game.scoreAway ?? 0}
+                    </div>
+                  </div>
+
+                  <div
+                    style={{
+                      marginTop: "1rem",
+                      paddingTop: "1rem",
+                      borderTop: "1px solid var(--grey)",
+                      fontSize: "0.75rem",
+                      color: "var(--white-muted)",
+                      textAlign: "center",
+                    }}
+                  >
+                    Live Score • Week {game.week}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </Container>
+        </section>
+      )}
 
       {/* SPORTS SUPPORTED */}
       <section

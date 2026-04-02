@@ -494,6 +494,135 @@ const clearSchedule = async (req, res) => {
   }
 };
 
+/**
+ * PUT /api/games/:gameId/start
+ * Start a live game
+ */
+const startLiveGame = async (req, res) => {
+  try {
+    const { gameId } = req.params;
+
+    if (!isValidObjectId(gameId)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid game id.",
+      });
+    }
+
+    const game = await Game.findById(gameId);
+    if (!game) {
+      return res.status(404).json({
+        success: false,
+        message: "Game not found.",
+      });
+    }
+
+    if (game.status !== "scheduled") {
+      return res.status(400).json({
+        success: false,
+        message: "Game must be scheduled to start live.",
+      });
+    }
+
+    game.status = "live";
+    await game.save();
+
+    const updatedGame = await Game.findById(gameId)
+      .populate("homeTeam", "name")
+      .populate("awayTeam", "name")
+      .populate("league", "name sportType");
+
+    return res.status(200).json({
+      success: true,
+      message: "Game started live.",
+      game: updatedGame,
+    });
+  } catch (error) {
+    console.error("Start live game error:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Server error! Please try again.",
+    });
+  }
+};
+
+/**
+ * PUT /api/games/:gameId/end
+ * End a live game
+ */
+const endLiveGame = async (req, res) => {
+  try {
+    const { gameId } = req.params;
+
+    if (!isValidObjectId(gameId)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid game id.",
+      });
+    }
+
+    const game = await Game.findById(gameId);
+    if (!game) {
+      return res.status(404).json({
+        success: false,
+        message: "Game not found.",
+      });
+    }
+
+    if (game.status !== "live") {
+      return res.status(400).json({
+        success: false,
+        message: "Game must be live to end.",
+      });
+    }
+
+    game.status = "completed";
+    await game.save();
+
+    const updatedGame = await Game.findById(gameId)
+      .populate("homeTeam", "name")
+      .populate("awayTeam", "name")
+      .populate("league", "name sportType");
+
+    return res.status(200).json({
+      success: true,
+      message: "Game ended.",
+      game: updatedGame,
+    });
+  } catch (error) {
+    console.error("End live game error:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Server error! Please try again.",
+    });
+  }
+};
+
+/**
+ * GET /api/games/live
+ * Get all live games (public route)
+ */
+const getLiveGames = async (req, res) => {
+  try {
+    const liveGames = await Game.find({ status: "live" })
+      .populate("homeTeam", "name")
+      .populate("awayTeam", "name")
+      .populate("league", "name sportType")
+      .sort({ updatedAt: -1 });
+
+    return res.status(200).json({
+      success: true,
+      games: liveGames,
+    });
+  } catch (error) {
+    console.error("Get live games error:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Server error! Please try again.",
+    });
+  }
+};
+
 module.exports = {
   getGamesByLeagueId,
   generateSchedule,
@@ -501,4 +630,7 @@ module.exports = {
   updateGameScore,
   updateGameDetails,
   clearSchedule,
+  startLiveGame,
+  endLiveGame,
+  getLiveGames,
 };

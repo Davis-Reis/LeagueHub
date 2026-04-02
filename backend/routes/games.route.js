@@ -22,6 +22,9 @@ const {
   updateGameScore,
   updateGameDetails,
   clearSchedule,
+  startLiveGame,
+  endLiveGame,
+  getLiveGames,
 } = require("../controllers/games.controller");
 
 const router = express.Router();
@@ -63,5 +66,14 @@ router.put("/:gameId/score", verifyToken, requireVerified, updateGameScore);
 
 // Update game details
 router.put("/:gameId/details", verifyToken, requireVerified, updateGameDetails);
+
+// Start live game
+router.put("/:gameId/start", verifyToken, requireVerified, startLiveGame);
+
+// End live game
+router.put("/:gameId/end", verifyToken, requireVerified, endLiveGame);
+
+// Get live games (public route for landing page)
+router.get("/live", getLiveGames);
 
 module.exports = router;
