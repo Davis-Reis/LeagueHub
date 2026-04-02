@@ -341,10 +341,50 @@ const updateGameScore = async (req, res) => {
       });
     }
 
+    // Store old scores for event logging
+    const oldScoreHome = game.scoreHome;
+    const oldScoreAway = game.scoreAway;
+
     // Update scores
     if (scoreHome !== undefined) game.scoreHome = scoreHome;
     if (scoreAway !== undefined) game.scoreAway = scoreAway;
     if (status) game.status = status;
+
+    // Record events for score changes
+    if (scoreHome !== undefined && scoreHome !== oldScoreHome) {
+      game.eventLog.push({
+        type: "goal",
+        team: "home",
+        oldScore: { home: oldScoreHome, away: oldScoreAway },
+        newScore: { home: game.scoreHome, away: game.scoreAway },
+        description: `Home team scored (was ${oldScoreHome}, now ${game.scoreHome})`,
+      });
+    }
+
+    if (scoreAway !== undefined && scoreAway !== oldScoreAway) {
+      game.eventLog.push({
+        type: "goal",
+        team: "away",
+        oldScore: { home: oldScoreHome, away: oldScoreAway },
+        newScore: { home: game.scoreHome, away: game.scoreAway },
+        description: `Away team scored (was ${oldScoreAway}, now ${game.scoreAway})`,
+      });
+    }
+
+    // Record status changes
+    if (status && status !== game.status) {
+      if (status === "live") {
+        game.eventLog.push({
+          type: "game_started",
+          description: "Game started live",
+        });
+      } else if (status === "completed") {
+        game.eventLog.push({
+          type: "game_ended",
+          description: "Game ended",
+        });
+      }
+    }
 
     await game.save();
 
@@ -525,6 +565,10 @@ const startLiveGame = async (req, res) => {
     }
 
     game.status = "live";
+    game.eventLog.push({
+      type: "game_started",
+      description: "Game started live",
+    });
     await game.save();
 
     const updatedGame = await Game.findById(gameId)
@@ -577,6 +621,10 @@ const endLiveGame = async (req, res) => {
     }
 
     game.status = "completed";
+    game.eventLog.push({
+      type: "game_ended",
+      description: "Game ended",
+    });
     await game.save();
 
     const updatedGame = await Game.findById(gameId)
@@ -623,6 +671,52 @@ const getLiveGames = async (req, res) => {
   }
 };
 
+/**
+ * GET /api/games/:gameId/events
+ * Get event log for a specific game
+ */
+const getGameEvents = async (req, res) => {
+  try {
+    const { gameId } = req.params;
+
+    if (!isValidObjectId(gameId)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid game id.",
+      });
+    }
+
+    const game = await Game.findById(gameId)
+      .populate("homeTeam", "name")
+      .populate("awayTeam", "name")
+      .populate("league", "name");
+
+    if (!game) {
+      return res.status(404).json({
+        success: false,
+        message: "Game not found.",
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      game: {
+        _id: game._id,
+        homeTeam: game.homeTeam,
+        awayTeam: game.awayTeam,
+        league: game.league,
+      },
+      events: game.eventLog.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp)),
+    });
+  } catch (error) {
+    console.error("Get game events error:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Server error! Please try again.",
+    });
+  }
+};
+
 module.exports = {
   getGamesByLeagueId,
   generateSchedule,
@@ -633,4 +727,5 @@ module.exports = {
   startLiveGame,
   endLiveGame,
   getLiveGames,
+  getGameEvents,
 };

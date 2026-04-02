@@ -25,6 +25,7 @@ const {
   startLiveGame,
   endLiveGame,
   getLiveGames,
+  getGameEvents,
 } = require("../controllers/games.controller");
 
 const router = express.Router();
@@ -75,5 +76,8 @@ router.put("/:gameId/end", verifyToken, requireVerified, endLiveGame);
 
 // Get live games (public route for landing page)
 router.get("/live", getLiveGames);
+
+// Get game events
+router.get("/:gameId/events", verifyToken, requireVerified, getGameEvents);
 
 module.exports = router;

@@ -71,3 +71,10 @@ export const endLiveGameRequest = (gameId) =>
  */
 export const getLiveGamesRequest = () =>
   API.get(`games/live`);
+
+/**
+ * Get event log for a specific game
+ * @param {string} gameId - The game's MongoDB ID
+ */
+export const getGameEventsRequest = (gameId) =>
+  API.get(`games/${gameId}/events`);
