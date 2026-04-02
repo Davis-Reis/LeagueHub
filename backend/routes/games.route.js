@@ -60,20 +60,45 @@ router.delete(
   "/leagues/:leagueId",
   verifyToken,
   requireVerified,
+  verifyLeagueRole(["admin"]),
   clearSchedule,
 );
 
 // Update game score
-router.put("/:gameId/score", verifyToken, requireVerified, updateGameScore);
+router.put(
+  "/:gameId/score",
+  verifyToken,
+  requireVerified,
+  verifyLeagueRole(["admin"]),
+  updateGameScore,
+);
 
 // Update game details
-router.put("/:gameId/details", verifyToken, requireVerified, updateGameDetails);
+router.put(
+  "/:gameId/details",
+  verifyToken,
+  requireVerified,
+  verifyLeagueRole(["admin"]),
+  updateGameDetails,
+);
 
 // Start live game
-router.put("/:gameId/start", verifyToken, requireVerified, startLiveGame);
+router.put(
+  "/:gameId/start",
+  verifyToken,
+  requireVerified,
+  verifyLeagueRole(["admin"]),
+  startLiveGame,
+);
 
 // End live game
-router.put("/:gameId/end", verifyToken, requireVerified, endLiveGame);
+router.put(
+  "/:gameId/end",
+  verifyToken,
+  requireVerified,
+  verifyLeagueRole(["admin"]),
+  endLiveGame,
+);
 
 // Get live games (public route for landing page)
 router.get("/live", getLiveGames);

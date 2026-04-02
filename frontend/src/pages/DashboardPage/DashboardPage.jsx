@@ -7,10 +7,14 @@ import { useAuthStore } from "../../stores/auth.store";
 import { toast } from "sonner";
 import { useEffect, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
+import { useNavigate } from "react-router-dom";
+import { useTeamStore } from "../../stores/team.store";
+import DashboardTeamsTable from "../../components/Dashboard/DashboardTeamsTable";
 
 const DashboardPage = () => {
   const [showModal, setShowModal] = useState(false);
   const user = useAuthStore((s) => s.user);
+  const navigate = useNavigate();
   const { leagues, deleteLeague, createLeague, getAdminLeagues } =
     useLeagueStore(
       useShallow((state) => ({
@@ -18,12 +22,17 @@ const DashboardPage = () => {
         deleteLeague: state.deleteLeague,
         createLeague: state.createLeague,
         getAdminLeagues: state.getAdminLeagues,
-      }))
+      })),
     );
 
+  const { myTeams, getMyTeams, leaveTeam } = useTeamStore();
+
   useEffect(() => {
-    getAdminLeagues(user?._id);
-  }, []);
+    if (!user?._id) return;
+
+    getAdminLeagues(user._id);
+    getMyTeams();
+  }, [user?._id]);
 
   const handleDelete = async (league) => {
     if (confirm(`Are you sure you want to delete ${league.name}?`)) {
@@ -43,6 +52,17 @@ const DashboardPage = () => {
       setShowModal(false);
     } catch (error) {
       toast.error(error.message || "Something went wrong.");
+    }
+  };
+
+  const handleLeaveTeam = async (team) => {
+    if (confirm(`Are you sure you want to leave ${team.name}?`)) {
+      try {
+        await leaveTeam(team._id);
+        toast.success("You left the team successfully.");
+      } catch (error) {
+        toast.error(error.message || "Failed to leave team.");
+      }
     }
   };
 
@@ -110,9 +130,17 @@ const DashboardPage = () => {
             { label: "Total Leagues", value: leagues.length },
             {
               label: "Total Teams",
-              value: leagues.reduce((acc, l) => acc + (l.currentTeamCount || 0), 0),
+              value: leagues.reduce(
+                (acc, l) => acc + (l.currentTeamCount || 0),
+                0,
+              ),
             },
-            { label: "Active Seasons", value: leagues.filter((l) => l.status === "active").length || leagues.length },
+            {
+              label: "Active Seasons",
+              value:
+                leagues.filter((l) => l.status === "active").length ||
+                leagues.length,
+            },
           ].map((stat, i) => (
             <div
               key={i}
@@ -194,7 +222,9 @@ const DashboardPage = () => {
               >
                 00
               </div>
-              <p style={{ color: "var(--white-muted)", marginBottom: "1.5rem" }}>
+              <p
+                style={{ color: "var(--white-muted)", marginBottom: "1.5rem" }}
+              >
                 You haven't created any leagues yet.
               </p>
               <button className="primary" onClick={() => setShowModal(true)}>
@@ -219,6 +249,94 @@ const DashboardPage = () => {
             />
           </CreateLeagueModal>
         )}
+
+        <div
+          style={{
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "flex-start",
+            marginBottom: "3rem",
+            marginTop: "3rem",
+          }}
+        >
+          <div>
+            <h1
+              style={{
+                fontFamily: "'Bebas Neue', sans-serif",
+                fontSize: "3rem",
+              }}
+            >
+              YOUR <span style={{ color: "var(--green)" }}>TEAMS</span>
+            </h1>
+          </div>
+        </div>
+
+        {/* Teams Table Section */}
+        <div
+          style={{
+            background: "var(--charcoal)",
+            border: "1px solid var(--grey)",
+          }}
+        >
+          <div
+            style={{
+              padding: "1.25rem 1.5rem",
+              borderBottom: "1px solid var(--grey)",
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+            }}
+          >
+            <h2
+              style={{
+                fontFamily: "'Bebas Neue', sans-serif",
+                fontSize: "1.25rem",
+                letterSpacing: "0.05em",
+              }}
+            >
+              ALL TEAMS
+            </h2>
+            <span style={{ fontSize: "0.75rem", color: "var(--white-muted)" }}>
+              {myTeams.length} {myTeams.length === 1 ? "team" : "teams"}
+            </span>
+          </div>
+
+          {myTeams.length === 0 ? (
+            <div
+              style={{
+                padding: "4rem 2rem",
+                textAlign: "center",
+              }}
+            >
+              <div
+                style={{
+                  fontFamily: "'Bebas Neue', sans-serif",
+                  fontSize: "4rem",
+                  color: "var(--green)",
+                  opacity: 0.2,
+                  marginBottom: "1rem",
+                }}
+              >
+                00
+              </div>
+              <p
+                style={{ color: "var(--white-muted)", marginBottom: "1.5rem" }}
+              >
+                It looks like, you aren't on any team yet.
+              </p>
+              <button className="primary" onClick={() => navigate("/leagues")}>
+                Browse leagues
+              </button>
+            </div>
+          ) : (
+            <div style={{ padding: "0.5rem" }}>
+              <DashboardTeamsTable
+                teams={myTeams}
+                onLeaveTeam={handleLeaveTeam}
+              />
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );

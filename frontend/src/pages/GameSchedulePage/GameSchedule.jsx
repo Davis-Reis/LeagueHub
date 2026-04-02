@@ -18,6 +18,7 @@ import { useShallow } from "zustand/react/shallow";
 import Navbar from "../../components/Navbar";
 import { useGameStore } from "../../stores/game.store";
 import { useLeagueStore } from "../../stores/league.store";
+import { useLeagueRoleStore } from "../../stores/leagueRole.store";
 
 /**
  * Icon component for SVG icons
@@ -53,6 +54,12 @@ const Icon = ({ name, size = 20, color = "currentColor" }) => {
 const GameSchedule = () => {
   const { leagueId } = useParams();
   const navigate = useNavigate();
+
+  const fetchMembership = useLeagueRoleStore((s) => s.fetchMembership);
+  const getRole = useLeagueRoleStore((s) => s.getRole);
+
+  const role = getRole(leagueId);
+  const isAdmin = role === "admin";
 
   // Local state
   const [league, setLeague] = useState(null);
@@ -93,6 +100,12 @@ const GameSchedule = () => {
 
   const { getLeagueById } = useLeagueStore();
 
+  useEffect(() => {
+    if (leagueId) {
+      fetchMembership(leagueId);
+    }
+  }, [leagueId, fetchMembership]);
+
   // Fetch data on mount
   useEffect(() => {
     const fetchData = async () => {
@@ -122,8 +135,10 @@ const GameSchedule = () => {
 
   // Handle score submission
   const handleScoreSubmit = async (gameId) => {
+    if (!isAdmin) return toast.error("Only admins can update scores.");
+
     try {
-      const game = games.find(g => g._id === gameId);
+      const game = games.find((g) => g._id === gameId);
       await updateGameScore(gameId, {
         ...scoreForm,
         status: game?.status === "live" ? "live" : "completed",
@@ -137,6 +152,8 @@ const GameSchedule = () => {
 
   // Handle details submission
   const handleScheduleSubmit = async (gameId) => {
+    if (!isAdmin) return toast.error("Only admins can update the schedule.");
+
     try {
       await updateGameDetails(gameId, scheduleForm);
       toast.success("Schedule updated!");
@@ -442,12 +459,15 @@ const GameSchedule = () => {
             <p style={{ color: "var(--white-muted)", marginBottom: "1.5rem" }}>
               No games scheduled yet.
             </p>
-            <button
-              className="primary"
-              onClick={() => navigate(`/dashboard/league/${leagueId}`)}
-            >
-              Generate Schedule
-            </button>
+
+            {isAdmin && (
+              <button
+                className="primary"
+                onClick={() => navigate(`/dashboard/league/${leagueId}`)}
+              >
+                Generate Schedule
+              </button>
+            )}
           </div>
         ) : (
           /* Games List by Week */
@@ -515,8 +535,8 @@ const GameSchedule = () => {
                             game.status === "completed"
                               ? "rgba(0, 255, 135, 0.03)"
                               : game.status === "live"
-                              ? "rgba(255, 107, 107, 0.03)"
-                              : "transparent",
+                                ? "rgba(255, 107, 107, 0.03)"
+                                : "transparent",
                         }}
                       >
                         {game.isByeMatch ? (
@@ -672,8 +692,8 @@ const GameSchedule = () => {
                                     game.status === "completed"
                                       ? "var(--green)"
                                       : game.status === "live"
-                                      ? "#ff6b6b"
-                                      : "var(--white-muted)",
+                                        ? "#ff6b6b"
+                                        : "var(--white-muted)",
                                   textTransform: "uppercase",
                                   letterSpacing: "0.05em",
                                   marginTop: "0.25rem",
@@ -682,8 +702,8 @@ const GameSchedule = () => {
                                 {game.status === "completed"
                                   ? "Final"
                                   : game.status === "live"
-                                  ? "Live"
-                                  : "Scheduled"}
+                                    ? "Live"
+                                    : "Scheduled"}
                               </div>
 
                               <div
@@ -791,109 +811,33 @@ const GameSchedule = () => {
                             </div>
 
                             {/* Action Button */}
-                            <div
-                              style={{
-                                marginLeft: "1.5rem",
-                                display: "flex",
-                                flexDirection: "column",
-                                gap: "0.5rem",
-                              }}
-                            >
-                              <button
-                                onClick={() => {
-                                  setEditingScheduleGame(game._id);
-                                  setScheduleForm({
-                                    gameDate: game.gameDate
-                                      ? new Date(game.gameDate)
-                                          .toISOString()
-                                          .split("T")[0]
-                                      : "",
-                                    gameTime: game.gameTime || "",
-                                    location: game.location || "",
-                                  });
-                                }}
+                            {isAdmin && (
+                              <div
                                 style={{
-                                  padding: "0.5rem 1rem",
-                                  background: "transparent",
-                                  border: "1px solid var(--grey)",
-                                  color: "var(--white-dim)",
-                                  cursor: "pointer",
-                                  fontSize: "0.75rem",
-                                  textTransform: "uppercase",
-                                  letterSpacing: "0.05em",
-                                  transition: "all 0.15s",
-                                }}
-                                onMouseEnter={(e) => {
-                                  e.currentTarget.style.borderColor =
-                                    "var(--green)";
-                                  e.currentTarget.style.color = "var(--green)";
-                                }}
-                                onMouseLeave={(e) => {
-                                  e.currentTarget.style.borderColor =
-                                    "var(--grey)";
-                                  e.currentTarget.style.color =
-                                    "var(--white-dim)";
+                                  marginLeft: "1.5rem",
+                                  display: "flex",
+                                  flexDirection: "column",
+                                  gap: "0.5rem",
                                 }}
                               >
-                                Edit Schedule
-                              </button>
-
-                              <button
-                                onClick={() => {
-                                  setEditingGame(game._id);
-                                  setScoreForm({
-                                    scoreHome: game.scoreHome ?? 0,
-                                    scoreAway: game.scoreAway ?? 0,
-                                  });
-                                }}
-                                style={{
-                                  padding: "0.5rem 1rem",
-                                  background: "transparent",
-                                  border: "1px solid var(--grey)",
-                                  color:
-                                    game.status === "completed"
-                                      ? "var(--green)"
-                                      : "var(--white-dim)",
-                                  cursor: "pointer",
-                                  fontSize: "0.75rem",
-                                  textTransform: "uppercase",
-                                  letterSpacing: "0.05em",
-                                  transition: "all 0.15s",
-                                }}
-                                onMouseEnter={(e) => {
-                                  e.currentTarget.style.borderColor =
-                                    "var(--green)";
-                                  e.currentTarget.style.color = "var(--green)";
-                                }}
-                                onMouseLeave={(e) => {
-                                  e.currentTarget.style.borderColor =
-                                    "var(--grey)";
-                                  e.currentTarget.style.color =
-                                    game.status === "completed"
-                                      ? "var(--green)"
-                                      : "var(--white-dim)";
-                                }}
-                              >
-                                {game.status === "completed"
-                                  ? "Edit Score"
-                                  : "Enter Score"}
-                              </button>
-
-                              {game.status === "scheduled" && (
                                 <button
-                                  onClick={async () => {
-                                    try {
-                                      await startLiveGame(game._id);
-                                      toast.success("Game started live!");
-                                    } catch (error) {
-                                      toast.error(error.message);
-                                    }
+                                  onClick={() => {
+                                    setEditingScheduleGame(game._id);
+                                    setScheduleForm({
+                                      gameDate: game.gameDate
+                                        ? new Date(game.gameDate)
+                                            .toISOString()
+                                            .split("T")[0]
+                                        : "",
+                                      gameTime: game.gameTime || "",
+                                      location: game.location || "",
+                                    });
                                   }}
                                   style={{
                                     padding: "0.5rem 1rem",
-                                    background: "var(--green)",
-                                    border: "1px solid var(--green)",
-                                    color: "var(--black)",
+                                    background: "transparent",
+                                    border: "1px solid var(--grey)",
+                                    color: "var(--white-dim)",
                                     cursor: "pointer",
                                     fontSize: "0.75rem",
                                     textTransform: "uppercase",
@@ -901,33 +845,37 @@ const GameSchedule = () => {
                                     transition: "all 0.15s",
                                   }}
                                   onMouseEnter={(e) => {
-                                    e.currentTarget.style.background = "transparent";
-                                    e.currentTarget.style.color = "var(--green)";
+                                    e.currentTarget.style.borderColor =
+                                      "var(--green)";
+                                    e.currentTarget.style.color =
+                                      "var(--green)";
                                   }}
                                   onMouseLeave={(e) => {
-                                    e.currentTarget.style.background = "var(--green)";
-                                    e.currentTarget.style.color = "var(--black)";
+                                    e.currentTarget.style.borderColor =
+                                      "var(--grey)";
+                                    e.currentTarget.style.color =
+                                      "var(--white-dim)";
                                   }}
                                 >
-                                  Start Game
+                                  Edit Schedule
                                 </button>
-                              )}
 
-                              {game.status === "live" && (
                                 <button
-                                  onClick={async () => {
-                                    try {
-                                      await endLiveGame(game._id);
-                                      toast.success("Game ended!");
-                                    } catch (error) {
-                                      toast.error(error.message);
-                                    }
+                                  onClick={() => {
+                                    setEditingGame(game._id);
+                                    setScoreForm({
+                                      scoreHome: game.scoreHome ?? 0,
+                                      scoreAway: game.scoreAway ?? 0,
+                                    });
                                   }}
                                   style={{
                                     padding: "0.5rem 1rem",
-                                    background: "var(--red)",
-                                    border: "1px solid var(--red)",
-                                    color: "var(--white)",
+                                    background: "transparent",
+                                    border: "1px solid var(--grey)",
+                                    color:
+                                      game.status === "completed"
+                                        ? "var(--green)"
+                                        : "var(--white-dim)",
                                     cursor: "pointer",
                                     fontSize: "0.75rem",
                                     textTransform: "uppercase",
@@ -935,20 +883,116 @@ const GameSchedule = () => {
                                     transition: "all 0.15s",
                                   }}
                                   onMouseEnter={(e) => {
-                                    e.currentTarget.style.background = "transparent";
-                                    e.currentTarget.style.borderColor = "var(--red)";
-                                    e.currentTarget.style.color = "var(--red)";
+                                    e.currentTarget.style.borderColor =
+                                      "var(--green)";
+                                    e.currentTarget.style.color =
+                                      "var(--green)";
                                   }}
                                   onMouseLeave={(e) => {
-                                    e.currentTarget.style.background = "var(--red)";
-                                    e.currentTarget.style.borderColor = "var(--red)";
-                                    e.currentTarget.style.color = "var(--white)";
+                                    e.currentTarget.style.borderColor =
+                                      "var(--grey)";
+                                    e.currentTarget.style.color =
+                                      game.status === "completed"
+                                        ? "var(--green)"
+                                        : "var(--white-dim)";
                                   }}
                                 >
-                                  End Game
+                                  {game.status === "completed"
+                                    ? "Edit Score"
+                                    : "Enter Score"}
                                 </button>
-                              )}
-                            </div>
+
+                                {game.status === "scheduled" && (
+                                  <button
+                                    onClick={async () => {
+                                      try {
+                                        if (!isAdmin)
+                                          return toast.error(
+                                            "Only admins can start games.",
+                                          );
+
+                                        await startLiveGame(game._id);
+                                        toast.success("Game started live!");
+                                      } catch (error) {
+                                        toast.error(error.message);
+                                      }
+                                    }}
+                                    style={{
+                                      padding: "0.5rem 1rem",
+                                      background: "var(--green)",
+                                      border: "1px solid var(--green)",
+                                      color: "var(--black)",
+                                      cursor: "pointer",
+                                      fontSize: "0.75rem",
+                                      textTransform: "uppercase",
+                                      letterSpacing: "0.05em",
+                                      transition: "all 0.15s",
+                                    }}
+                                    onMouseEnter={(e) => {
+                                      e.currentTarget.style.background =
+                                        "transparent";
+                                      e.currentTarget.style.color =
+                                        "var(--green)";
+                                    }}
+                                    onMouseLeave={(e) => {
+                                      e.currentTarget.style.background =
+                                        "var(--green)";
+                                      e.currentTarget.style.color =
+                                        "var(--black)";
+                                    }}
+                                  >
+                                    Start Game
+                                  </button>
+                                )}
+
+                                {game.status === "live" && (
+                                  <button
+                                    onClick={async () => {
+                                      try {
+                                        if (!isAdmin)
+                                          return toast.error(
+                                            "Only admins can end games.",
+                                          );
+
+                                        await endLiveGame(game._id);
+                                        toast.success("Game ended!");
+                                      } catch (error) {
+                                        toast.error(error.message);
+                                      }
+                                    }}
+                                    style={{
+                                      padding: "0.5rem 1rem",
+                                      background: "var(--red)",
+                                      border: "1px solid var(--red)",
+                                      color: "var(--white)",
+                                      cursor: "pointer",
+                                      fontSize: "0.75rem",
+                                      textTransform: "uppercase",
+                                      letterSpacing: "0.05em",
+                                      transition: "all 0.15s",
+                                    }}
+                                    onMouseEnter={(e) => {
+                                      e.currentTarget.style.background =
+                                        "transparent";
+                                      e.currentTarget.style.borderColor =
+                                        "var(--red)";
+                                      e.currentTarget.style.color =
+                                        "var(--red)";
+                                    }}
+                                    onMouseLeave={(e) => {
+                                      e.currentTarget.style.background =
+                                        "var(--red)";
+                                      e.currentTarget.style.borderColor =
+                                        "var(--red)";
+                                      e.currentTarget.style.color =
+                                        "var(--white)";
+                                    }}
+                                  >
+                                    End Game
+                                  </button>
+                                )}
+                              </div>
+                            )}
                           </>
                         )}
                       </div>
@@ -960,7 +1004,7 @@ const GameSchedule = () => {
         )}
 
         {/* Score Entry Modal */}
-        {editingGame && (
+        {isAdmin && editingGame && (
           <div
             style={{
               position: "fixed",
@@ -1125,7 +1169,7 @@ const GameSchedule = () => {
           </div>
         )}
 
-        {editingScheduleGame && (
+        {isAdmin && editingScheduleGame && (
           <div
             style={{
               position: "fixed",

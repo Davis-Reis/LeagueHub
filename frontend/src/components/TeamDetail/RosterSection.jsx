@@ -73,9 +73,11 @@ const RosterSection = ({
           <p style={{ color: "var(--white-muted)", marginBottom: "1.5rem" }}>
             No players on this team yet.
           </p>
-          <button className="primary" onClick={onAddPlayer}>
-            Add First Player
-          </button>
+          {onAddPlayer && (
+            <button className="primary" onClick={onAddPlayer}>
+              Add First Player
+            </button>
+          )}
         </div>
       ) : (
         <table style={{ width: "100%", borderCollapse: "collapse" }}>
@@ -212,18 +214,23 @@ const RosterSection = ({
                       }}
                     >
                       {player.inviteStatus === "ready" && (
-                        <button
-                          style={actionButtonStyle}
-                          onClick={() => onSendInvite(player)}
-                          onMouseEnter={(e) =>
-                            (e.currentTarget.style.color = "var(--green)")
-                          }
-                          onMouseLeave={(e) =>
-                            (e.currentTarget.style.color = "var(--white-muted)")
-                          }
-                        >
-                          Send Invite
-                        </button>
+                        <>
+                          {onSendInvite && (
+                            <button
+                              style={actionButtonStyle}
+                              onClick={() => onSendInvite(player)}
+                              onMouseEnter={(e) =>
+                                (e.currentTarget.style.color = "var(--green)")
+                              }
+                              onMouseLeave={(e) =>
+                                (e.currentTarget.style.color =
+                                  "var(--white-muted)")
+                              }
+                            >
+                              Send Invite
+                            </button>
+                          )}
+                        </>
                       )}
 
                       {player.inviteStatus === "pending" && (
@@ -240,31 +247,37 @@ const RosterSection = ({
                         </span>
                       )}
 
-                      <button
-                        style={actionButtonStyle}
-                        onClick={() => onEditPlayer(player)}
-                        onMouseEnter={(e) =>
-                          (e.currentTarget.style.color = "var(--green)")
-                        }
-                        onMouseLeave={(e) =>
-                          (e.currentTarget.style.color = "var(--white-muted)")
-                        }
-                      >
-                        Edit
-                      </button>
+                      {onEditPlayer && (
+                        <button
+                          style={actionButtonStyle}
+                          onClick={() => onEditPlayer(player)}
+                          onMouseEnter={(e) =>
+                            (e.currentTarget.style.color = "var(--green)")
+                          }
+                          onMouseLeave={(e) =>
+                            (e.currentTarget.style.color = "var(--white-muted)")
+                          }
+                        >
+                          Edit
+                        </button>
+                      )}
 
-                      <button
-                        style={actionButtonStyle}
-                        onClick={() => onRemovePlayer(player._id, player.name)}
-                        onMouseEnter={(e) =>
-                          (e.currentTarget.style.color = "#ef4444")
-                        }
-                        onMouseLeave={(e) =>
-                          (e.currentTarget.style.color = "var(--white-muted)")
-                        }
-                      >
-                        Remove
-                      </button>
+                      {onRemovePlayer && (
+                        <button
+                          style={actionButtonStyle}
+                          onClick={() =>
+                            onRemovePlayer(player._id, player.name)
+                          }
+                          onMouseEnter={(e) =>
+                            (e.currentTarget.style.color = "#ef4444")
+                          }
+                          onMouseLeave={(e) =>
+                            (e.currentTarget.style.color = "var(--white-muted)")
+                          }
+                        >
+                          Remove
+                        </button>
+                      )}
                     </div>
                   </td>
                 </tr>

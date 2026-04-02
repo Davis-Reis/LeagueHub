@@ -1,13 +1,13 @@
 /**
  * team.store.js
- * 
+ *
  * Zustand store for team state management.
  * Handles all team-related operations including:
  * - Fetching teams for a league
  * - Creating, updating, and deleting teams
  * - Managing player rosters (add, update, remove players)
  * - Assigning coaches to teams
- * 
+ *
  * This store maintains a local cache of teams that gets updated
  * after each API call to keep the UI in sync with the database.
  */
@@ -22,6 +22,8 @@ import {
   addPlayerToTeamRequest,
   updatePlayerRequest,
   removePlayerRequest,
+  getMyTeamsRequest,
+  leaveTeamRequest,
 } from "../apis/team.api";
 
 /**
@@ -30,9 +32,10 @@ import {
  */
 export const useTeamStore = create((set) => ({
   // ============ STATE ============
-  teams: [],          // Array of team objects for the current league
-  error: null,        // Error message if any operation fails
-  isLoading: false,   // Loading state for async operations
+  teams: [], // Array of team objects for the current league
+  myTeams: [], // teams the logged-in users belongs to
+  error: null, // Error message if any operation fails
+  isLoading: false, // Loading state for async operations
 
   // ============ ACTIONS ============
 
@@ -60,7 +63,7 @@ export const useTeamStore = create((set) => ({
       // Extract error message from response or use default
       const message = error.response?.data?.message || "Failed to fetch teams";
       set({
-        teams: [],      // Clear teams on error
+        teams: [], // Clear teams on error
         error: message,
         isLoading: false,
       });
@@ -134,7 +137,7 @@ export const useTeamStore = create((set) => ({
       // Find and replace the updated team in the array
       set((state) => ({
         teams: state.teams.map((team) =>
-          team._id === response.data.team._id ? response.data.team : team
+          team._id === response.data.team._id ? response.data.team : team,
         ),
         isLoading: false,
       }));
@@ -195,7 +198,7 @@ export const useTeamStore = create((set) => ({
       // Update the team in the array with the new player data
       set((state) => ({
         teams: state.teams.map((team) =>
-          team._id === response.data.team._id ? response.data.team : team
+          team._id === response.data.team._id ? response.data.team : team,
         ),
         isLoading: false,
       }));
@@ -228,14 +231,15 @@ export const useTeamStore = create((set) => ({
       // Update the team with the modified player
       set((state) => ({
         teams: state.teams.map((team) =>
-          team._id === response.data.team._id ? response.data.team : team
+          team._id === response.data.team._id ? response.data.team : team,
         ),
         isLoading: false,
       }));
 
       return response.data;
     } catch (error) {
-      const message = error.response?.data?.message || "Failed to update player";
+      const message =
+        error.response?.data?.message || "Failed to update player";
       set({
         error: message,
         isLoading: false,
@@ -259,18 +263,71 @@ export const useTeamStore = create((set) => ({
       // Update the team with the player removed
       set((state) => ({
         teams: state.teams.map((team) =>
-          team._id === response.data.team._id ? response.data.team : team
+          team._id === response.data.team._id ? response.data.team : team,
         ),
         isLoading: false,
       }));
 
       return response.data;
     } catch (error) {
-      const message = error.response?.data?.message || "Failed to remove player";
+      const message =
+        error.response?.data?.message || "Failed to remove player";
       set({
         error: message,
         isLoading: false,
       });
+      throw new Error(message);
+    }
+  },
+
+  getMyTeams: async () => {
+    set({ error: null, isLoading: true });
+
+    try {
+      const response = await getMyTeamsRequest();
+
+      set({
+        myTeams: response.data.teams,
+        isLoading: false,
+      });
+
+      return response.data;
+    } catch (error) {
+      const message =
+        error.response?.data?.message || "Failed to fetch your teams";
+
+      set({
+        myTeams: [],
+        error: message,
+        isLoading: false,
+      });
+
+      throw new Error(message);
+    }
+  },
+
+  leaveTeam: async (teamId) => {
+    set({ error: null, isLoading: true });
+
+    try {
+      const response = await leaveTeamRequest(teamId);
+
+      // remove from BOTH teams and myTeams (important)
+      set((state) => ({
+        teams: state.teams.filter((team) => team._id !== teamId),
+        myTeams: state.myTeams.filter((team) => team._id !== teamId),
+        isLoading: false,
+      }));
+
+      return response.data;
+    } catch (error) {
+      const message = error.response?.data?.message || "Failed to leave team";
+
+      set({
+        error: message,
+        isLoading: false,
+      });
+
       throw new Error(message);
     }
   },

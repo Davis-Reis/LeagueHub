@@ -251,9 +251,11 @@ const getTeamById = async (req, res) => {
   }
 
   try {
-    const team = await Team.findById(teamId);
+    const team = await Team.findById(teamId).populate(
+      "league",
+      "name sportType",
+    );
 
-    // Check if team exists and is not soft-deleted
     if (!team || !team.isActive) {
       return res
         .status(404)
@@ -586,6 +588,118 @@ const updatePlayer = async (req, res) => {
   }
 };
 
+const getMyTeams = async (req, res) => {
+  try {
+    const teams = await Team.find({
+      isActive: true,
+      "players.linkedUser": req.userId,
+    })
+      .populate("league", "name sportType")
+      .sort({ createdAt: -1 });
+
+    const formattedTeams = teams.map((team) => {
+      const matchedPlayer = team.players.find(
+        (player) => player.linkedUser?.toString() === req.userId,
+      );
+
+      return {
+        _id: team._id,
+        name: team.name,
+        coach: team.coach,
+        league: team.league,
+        myPlayerId: matchedPlayer?._id || null,
+        myName: matchedPlayer?.name || "",
+        myJerseyNumber: matchedPlayer?.jerseyNumber || null,
+      };
+    });
+
+    return res.status(200).json({
+      success: true,
+      teams: formattedTeams,
+    });
+  } catch (error) {
+    return res.status(500).json({
+      success: false,
+      message: "Server error! Please try again.",
+      error: error.message,
+    });
+  }
+};
+
+const leaveTeam = async (req, res) => {
+  const { teamId } = req.params;
+  const userId = req.userId;
+
+  if (!isValidObjectId(teamId)) {
+    return res
+      .status(400)
+      .json({ success: false, message: "Invalid team id." });
+  }
+
+  const session = await mongoose.startSession();
+  session.startTransaction();
+
+  try {
+    const team = await Team.findById(teamId).session(session);
+
+    if (!team || !team.isActive) {
+      await session.abortTransaction();
+      session.endSession();
+
+      return res
+        .status(404)
+        .json({ success: false, message: "Team not found." });
+    }
+
+    // find THIS user in players array
+    const playerIndex = team.players.findIndex(
+      (p) => p.linkedUser?.toString() === userId,
+    );
+
+    if (playerIndex === -1) {
+      await session.abortTransaction();
+      session.endSession();
+
+      return res.status(404).json({
+        success: false,
+        message: "You are not on this team.",
+      });
+    }
+
+    const player = team.players[playerIndex];
+
+    // remove player
+    team.players.splice(playerIndex, 1);
+    await team.save({ session });
+
+    // OPTIONAL: remove league membership
+    await LeagueMembership.findOneAndDelete(
+      {
+        league: team.league,
+        user: userId,
+      },
+      { session },
+    );
+
+    await session.commitTransaction();
+    session.endSession();
+
+    return res.status(200).json({
+      success: true,
+      message: "You left the team.",
+    });
+  } catch (error) {
+    await session.abortTransaction();
+    session.endSession();
+
+    return res.status(500).json({
+      success: false,
+      message: "Server error.",
+      error: error.message,
+    });
+  }
+};
+
 // Export all controller functions for use in routes
 module.exports = {
   addTeam,
@@ -596,4 +710,6 @@ module.exports = {
   deleteTeam,
   removePlayerFromTeam,
   updatePlayer,
+  getMyTeams,
+  leaveTeam,
 };

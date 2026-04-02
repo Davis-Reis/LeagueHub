@@ -1,6 +1,6 @@
 /**
  * team.api.js
- * 
+ *
  * API request functions for team-related endpoints.
  * All requests are authenticated via the axios instance.
  */
@@ -12,8 +12,7 @@ export const getLeagueTeamsRequest = (leagueId) =>
   API.get(`teams/league/${leagueId}`);
 
 // Fetch a single team by its ID
-export const getTeamByIdRequest = (teamId) =>
-  API.get(`teams/${teamId}`);
+export const getTeamByIdRequest = (teamId) => API.get(`teams/${teamId}`);
 
 // Create a new team in a league
 export const createTeamRequest = (leagueId, teamData) =>
@@ -24,8 +23,7 @@ export const updateTeamRequest = (teamId, teamData) =>
   API.put(`teams/${teamId}`, teamData);
 
 // Delete a team (soft delete)
-export const deleteTeamRequest = (teamId) =>
-  API.delete(`teams/${teamId}`);
+export const deleteTeamRequest = (teamId) => API.delete(`teams/${teamId}`);
 
 // Add a new player to a team's roster
 export const addPlayerToTeamRequest = (teamId, playerData) =>
@@ -38,3 +36,9 @@ export const updatePlayerRequest = (teamId, playerId, playerData) =>
 // Remove a player from a team's roster
 export const removePlayerRequest = (teamId, playerId) =>
   API.delete(`teams/${teamId}/players/${playerId}`);
+
+// Fetch teams the logged-in user belongs to
+export const getMyTeamsRequest = () => API.get("teams/my-teams");
+
+// Leave a team (current user)
+export const leaveTeamRequest = (teamId) => API.delete(`teams/${teamId}/leave`);

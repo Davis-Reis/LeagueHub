@@ -21,6 +21,7 @@ import { useLeagueStore } from "../../stores/league.store";
 import { useTeamStore } from "../../stores/team.store";
 import { useGameStore } from "../../stores/game.store";
 import { useShallow } from "zustand/react/shallow";
+import { useLeagueRoleStore } from "../../stores/leagueRole.store";
 
 /**
  * Icon component - renders SVG icons for the settings menu
@@ -68,6 +69,12 @@ const LeagueDetailPage = () => {
   // Get leagueId from URL parameters
   const { leagueId } = useParams();
   const navigate = useNavigate();
+
+  const fetchMembership = useLeagueRoleStore((s) => s.fetchMembership);
+  const getRole = useLeagueRoleStore((s) => s.getRole);
+
+  const role = getRole(leagueId);
+  const isAdmin = role === "admin";
 
   // ============ Modal visibility states ============
   const [showCreateTeam, setShowCreateTeam] = useState(false); // Create team modal
@@ -150,6 +157,12 @@ const LeagueDetailPage = () => {
     }
   };
 
+  useEffect(() => {
+    if (leagueId) {
+      fetchMembership(leagueId);
+    }
+  }, [leagueId, fetchMembership]);
+
   // Fetch data when component mounts or leagueId changes
   useEffect(() => {
     fetchData();
@@ -161,6 +174,7 @@ const LeagueDetailPage = () => {
    */
   const handleCreateTeam = async (e) => {
     e.preventDefault();
+    if (!isAdmin) return toast.error("Only admins can create teams.");
 
     // Validate team name is not empty
     if (!teamName.trim()) {
@@ -187,6 +201,7 @@ const LeagueDetailPage = () => {
    */
   const handleUpdateLeague = async (e) => {
     e.preventDefault();
+    if (!isAdmin) return toast.error("Only admins can update the league.");
 
     try {
       await updateLeague(leagueId, editForm);
@@ -203,6 +218,8 @@ const LeagueDetailPage = () => {
    * Redirects to dashboard after successful deletion
    */
   const handleDeleteLeague = async () => {
+    if (!isAdmin) return toast.error("Only admins can delete the league.");
+
     // Show confirmation dialog before deleting
     if (
       confirm(
@@ -224,6 +241,8 @@ const LeagueDetailPage = () => {
    * Uses round-robin algorithm to create games for all teams
    */
   const handleGenerateSchedule = async () => {
+    if (!isAdmin) return toast.error("Only admins can generate schedules.");
+
     // Validate minimum team requirement
     if (teams.length < 2) {
       toast.error("Need at least 2 teams to generate a schedule.");
@@ -398,18 +417,22 @@ const LeagueDetailPage = () => {
 
           {/* Action buttons */}
           <div style={{ display: "flex", gap: "1rem" }}>
-            <button
-              className="outline"
-              onClick={() => setShowConfig(true)}
-              style={{ padding: "0.875rem 1.5rem" }}
-            >
-              ⚙ Settings
-            </button>
-            {/* View Schedule button - only shown if schedule exists */}
+            {isAdmin && (
+              <button
+                className="outline"
+                onClick={() => setShowConfig(true)}
+                style={{ padding: "0.875rem 1.5rem" }}
+              >
+                ⚙ Settings
+              </button>
+            )}
+
             {games.length > 0 && (
               <button
                 className="outline"
-                onClick={() => navigate(`/dashboard/league/${leagueId}/schedule`)}
+                onClick={() =>
+                  navigate(`/dashboard/league/${leagueId}/schedule`)
+                }
                 style={{
                   padding: "0.875rem 1.5rem",
                   display: "flex",
@@ -421,13 +444,16 @@ const LeagueDetailPage = () => {
                 View Schedule
               </button>
             )}
-            <button
-              className="primary"
-              onClick={() => setShowCreateTeam(true)}
-              style={{ padding: "0.875rem 1.5rem" }}
-            >
-              + Create Team
-            </button>
+
+            {isAdmin && (
+              <button
+                className="primary"
+                onClick={() => setShowCreateTeam(true)}
+                style={{ padding: "0.875rem 1.5rem" }}
+              >
+                + Create Team
+              </button>
+            )}
           </div>
         </div>
 
@@ -556,7 +582,6 @@ const LeagueDetailPage = () => {
 
           {/* Conditional rendering: empty state or team list */}
           {teams.length === 0 ? (
-            // Empty state - shown when no teams exist
             <div
               style={{
                 padding: "4rem 2rem",
@@ -579,12 +604,15 @@ const LeagueDetailPage = () => {
               >
                 No teams in this league yet.
               </p>
-              <button
-                className="primary"
-                onClick={() => setShowCreateTeam(true)}
-              >
-                Create First Team
-              </button>
+
+              {isAdmin && (
+                <button
+                  className="primary"
+                  onClick={() => setShowCreateTeam(true)}
+                >
+                  Create First Team
+                </button>
+              )}
             </div>
           ) : (
             // Team list - each row is clickable to navigate to team detail
@@ -689,7 +717,7 @@ const LeagueDetailPage = () => {
       </div>
 
       {/* ============ CREATE TEAM MODAL ============ */}
-      {showCreateTeam && (
+      {isAdmin && showCreateTeam && (
         <CreateLeagueModal onClose={() => setShowCreateTeam(false)}>
           <div>
             <h2
@@ -747,7 +775,7 @@ const LeagueDetailPage = () => {
 
       {/* ============ SETTINGS MENU MODAL ============ */}
       {/* Shows list of available actions for the league */}
-      {showConfig && (
+      {isAdmin && showConfig && (
         <CreateLeagueModal onClose={() => setShowConfig(false)}>
           <div>
             <h2
@@ -916,7 +944,9 @@ const LeagueDetailPage = () => {
                 </div>
                 <div>
                   <div style={{ fontWeight: 600, marginBottom: "0.25rem" }}>
-                    {games.length > 0 ? "Regenerate Schedule" : "Generate Schedule"}
+                    {games.length > 0
+                      ? "Regenerate Schedule"
+                      : "Generate Schedule"}
                   </div>
                   <div
                     style={{
@@ -1039,7 +1069,7 @@ const LeagueDetailPage = () => {
 
       {/* ============ EDIT LEAGUE MODAL ============ */}
       {/* Form for editing league details */}
-      {showEditLeague && (
+      {isAdmin && showEditLeague && (
         <CreateLeagueModal onClose={() => setShowEditLeague(false)}>
           <div>
             <h2

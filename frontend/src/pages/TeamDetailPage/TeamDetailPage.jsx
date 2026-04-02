@@ -16,10 +16,17 @@ import EditTeamModal from "../../components/TeamDetail/EditTeamModal";
 import { useLeagueStore } from "../../stores/league.store";
 import { useTeamStore } from "../../stores/team.store";
 import { useLeagueInviteStore } from "../../stores/leagueInvite.store";
+import { useLeagueRoleStore } from "../../stores/leagueRole.store";
 
 const TeamDetailPage = () => {
   const { leagueId, teamId } = useParams();
   const navigate = useNavigate();
+
+  const fetchMembership = useLeagueRoleStore((s) => s.fetchMembership);
+  const getRole = useLeagueRoleStore((s) => s.getRole);
+
+  const role = getRole(leagueId);
+  const isAdmin = role === "admin";
 
   const [showAddPlayer, setShowAddPlayer] = useState(false);
   const [showConfig, setShowConfig] = useState(false);
@@ -91,6 +98,12 @@ const TeamDetailPage = () => {
   };
 
   useEffect(() => {
+    if (leagueId) {
+      fetchMembership(leagueId);
+    }
+  }, [leagueId, fetchMembership]);
+
+  useEffect(() => {
     fetchData();
   }, [leagueId, teamId]);
 
@@ -106,6 +119,7 @@ const TeamDetailPage = () => {
 
   const handleAddPlayer = async (e) => {
     e.preventDefault();
+    if (!isAdmin) return toast.error("Only admins can add players.");
 
     if (!playerForm.name || !playerForm.jerseyNumber) {
       toast.error("Player name and jersey number are required.");
@@ -150,6 +164,7 @@ const TeamDetailPage = () => {
   };
 
   const handleRemovePlayer = async (playerId, playerName) => {
+    if (!isAdmin) return toast.error("Only admins can remove players.");
     if (!confirm(`Remove ${playerName} from the team?`)) return;
 
     try {
@@ -177,6 +192,7 @@ const TeamDetailPage = () => {
 
   const handleEditPlayer = async (e) => {
     e.preventDefault();
+    if (!isAdmin) return toast.error("Only admins can edit players.");
 
     try {
       await updatePlayer(teamId, showEditPlayer._id, {
@@ -313,76 +329,82 @@ const TeamDetailPage = () => {
           team={team}
           leagueId={leagueId}
           navigate={navigate}
-          onOpenSettings={() => setShowConfig(true)}
-          onOpenAddPlayer={() => setShowAddPlayer(true)}
+          onOpenSettings={isAdmin ? () => setShowConfig(true) : null}
+          onOpenAddPlayer={isAdmin ? () => setShowAddPlayer(true) : null}
         />
 
         <TeamStats
           team={team}
-          onOpenAssignCoach={() => setShowAssignCoach(true)}
+          onOpenAssignCoach={
+            isAdmin ? () => setShowAssignCoach(true) : undefined
+          }
         />
 
         <RosterSection
           players={team.players}
-          onAddPlayer={() => setShowAddPlayer(true)}
-          onEditPlayer={openEditPlayer}
-          onRemovePlayer={handleRemovePlayer}
-          onSendInvite={handleSendInvite}
+          onAddPlayer={isAdmin ? () => setShowAddPlayer(true) : undefined}
+          onEditPlayer={isAdmin ? openEditPlayer : undefined}
+          onRemovePlayer={isAdmin ? handleRemovePlayer : undefined}
+          onSendInvite={isAdmin ? handleSendInvite : undefined}
         />
       </div>
 
-      <AddPlayerModal
-        open={showAddPlayer}
-        onClose={() => setShowAddPlayer(false)}
-        onSubmit={handleAddPlayer}
-        playerForm={playerForm}
-        setPlayerForm={setPlayerForm}
-      />
+      {isAdmin && (
+        <>
+          <AddPlayerModal
+            open={showAddPlayer}
+            onClose={() => setShowAddPlayer(false)}
+            onSubmit={handleAddPlayer}
+            playerForm={playerForm}
+            setPlayerForm={setPlayerForm}
+          />
 
-      <EditPlayerModal
-        player={showEditPlayer}
-        editPlayerForm={editPlayerForm}
-        setEditPlayerForm={setEditPlayerForm}
-        onClose={() => setShowEditPlayer(null)}
-        onSubmit={handleEditPlayer}
-      />
+          <EditPlayerModal
+            player={showEditPlayer}
+            editPlayerForm={editPlayerForm}
+            setEditPlayerForm={setEditPlayerForm}
+            onClose={() => setShowEditPlayer(null)}
+            onSubmit={handleEditPlayer}
+          />
 
-      <AssignCoachModal
-        open={showAssignCoach}
-        onClose={() => setShowAssignCoach(false)}
-        coachName={coachName}
-        setCoachName={setCoachName}
-        onSubmit={handleAssignCoach}
-      />
+          <AssignCoachModal
+            open={showAssignCoach}
+            onClose={() => setShowAssignCoach(false)}
+            coachName={coachName}
+            setCoachName={setCoachName}
+            onSubmit={handleAssignCoach}
+          />
 
-      <TeamSettingsModal
-        open={showConfig}
-        onClose={() => setShowConfig(false)}
-        onOpenEditTeam={() => {
-          setShowConfig(false);
-          setShowEditTeam(true);
-        }}
-        onOpenAddPlayer={() => {
-          setShowConfig(false);
-          setShowAddPlayer(true);
-        }}
-        onOpenAssignCoach={() => {
-          setShowConfig(false);
-          setShowAssignCoach(true);
-        }}
-        onDeleteTeam={() => {
-          setShowConfig(false);
-          handleDeleteTeam();
-        }}
-      />
+          <TeamSettingsModal
+            open={showConfig}
+            onClose={() => setShowConfig(false)}
+            onOpenEditTeam={() => {
+              setShowConfig(false);
+              setShowEditTeam(true);
+            }}
+            onOpenAddPlayer={() => {
+              setShowConfig(false);
+              setShowAddPlayer(true);
+            }}
+            onOpenAssignCoach={() => {
+              setShowConfig(false);
+              setShowAssignCoach(true);
+            }}
+            onDeleteTeam={() => {
+              setShowConfig(false);
+              handleDeleteTeam();
+            }}
+          />
 
-      <EditTeamModal
-        open={showEditTeam}
-        onClose={() => setShowEditTeam(false)}
-        teamNameEdit={teamNameEdit}
-        setTeamNameEdit={setTeamNameEdit}
-        onSubmit={handleUpdateTeam}
-      />
+          <EditTeamModal
+            open={showEditTeam}
+            onClose={() => setShowEditTeam(false)}
+            teamNameEdit={teamNameEdit}
+            setTeamNameEdit={setTeamNameEdit}
+            onSubmit={handleUpdateTeam}
+          />
+        </>
+      )}
     </div>
   );
 };

@@ -31,6 +31,8 @@ const {
   deleteTeam,
   removePlayerFromTeam,
   updatePlayer,
+  getMyTeams,
+  leaveTeam,
 } = require("../controllers/teams.controller");
 
 const router = express.Router();
@@ -46,6 +48,9 @@ router.post(
 
 //Get all teams for a league
 router.get("/league/:leagueId", verifyToken, requireVerified, getLeagueTeams);
+
+// Get all teams the logged-in user belongs to
+router.get("/my-teams", verifyToken, requireVerified, getMyTeams);
 
 //Get a single team by ID
 router.get("/:teamId", verifyToken, requireVerified, getTeamById);
@@ -94,5 +99,7 @@ router.delete(
   verifyLeagueRole(["admin"]),
   removePlayerFromTeam,
 );
+
+router.delete("/:teamId/leave", verifyToken, requireVerified, leaveTeam);
 
 module.exports = router;

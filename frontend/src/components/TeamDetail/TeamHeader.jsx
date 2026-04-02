@@ -109,20 +109,25 @@ const TeamHeader = ({
         </div>
 
         <div style={{ display: "flex", gap: "1rem" }}>
-          <button
-            className="outline"
-            onClick={onOpenSettings}
-            style={{ padding: "0.875rem 1.5rem" }}
-          >
-            ⚙ Settings
-          </button>
-          <button
-            className="primary"
-            onClick={onOpenAddPlayer}
-            style={{ padding: "0.875rem 1.5rem" }}
-          >
-            + Add Player
-          </button>
+          {onOpenSettings && (
+            <button
+              className="outline"
+              onClick={onOpenSettings}
+              style={{ padding: "0.875rem 1.5rem" }}
+            >
+              ⚙ Settings
+            </button>
+          )}
+
+          {onOpenAddPlayer && (
+            <button
+              className="primary"
+              onClick={onOpenAddPlayer}
+              style={{ padding: "0.875rem 1.5rem" }}
+            >
+              + Add Player
+            </button>
+          )}
         </div>
       </div>
     </>
