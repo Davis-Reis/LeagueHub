@@ -16,6 +16,7 @@
 const mongoose = require("mongoose");
 const Team = require("../models/teams.model");
 const League = require("../models/leagues.model");
+const LeagueMembership = require("../models/leagueMembership.model");
 
 /**
  * Helper function to validate MongoDB ObjectIds
@@ -119,7 +120,7 @@ const addTeam = async (req, res) => {
  */
 const addPlayerToTeam = async (req, res) => {
   const { teamId } = req.params;
-  const { name, jerseyNumber, contactInfo } = req.body;
+  const { name, jerseyNumber, email, phone } = req.body;
 
   // Validate the team ID format
   if (!isValidObjectId(teamId)) {
@@ -169,11 +170,18 @@ const addPlayerToTeam = async (req, res) => {
       });
     }
 
+    const normalizedEmail = email ? email.trim().toLowerCase() : "";
+    const trimmedPhone = phone ? phone.trim() : "";
+
     // Add the new player to the players array (embedded document)
     team.players.push({
       name: name.trim(),
       jerseyNumber: jerseyNum,
-      contactInfo: contactInfo ? contactInfo.trim() : "",
+      email: normalizedEmail,
+      phone: trimmedPhone,
+      inviteStatus: normalizedEmail ? "ready" : "none",
+      leagueInvite: null,
+      linkedUser: null,
     });
 
     // Save the team with the new player
@@ -392,7 +400,6 @@ const deleteTeam = async (req, res) => {
 const removePlayerFromTeam = async (req, res) => {
   const { teamId, playerId } = req.params;
 
-  // Validate both IDs
   if (!isValidObjectId(teamId)) {
     return res
       .status(400)
@@ -405,37 +412,65 @@ const removePlayerFromTeam = async (req, res) => {
       .json({ success: false, message: "Invalid player id." });
   }
 
+  const session = await mongoose.startSession();
+  session.startTransaction();
+
   try {
-    const team = await Team.findById(teamId);
+    const team = await Team.findById(teamId).session(session);
 
     if (!team || !team.isActive) {
+      await session.abortTransaction();
+      session.endSession();
+
       return res
         .status(404)
         .json({ success: false, message: "Team not found." });
     }
 
-    // Find the index of the player in the array
     const playerIndex = team.players.findIndex(
       (p) => p._id.toString() === playerId,
     );
 
-    // Check if player was found
     if (playerIndex === -1) {
+      await session.abortTransaction();
+      session.endSession();
+
       return res
         .status(404)
         .json({ success: false, message: "Player not found." });
     }
 
-    // Remove player from array using splice
+    const player = team.players[playerIndex];
+    const linkedUserId = player.linkedUser || null;
+    const leagueId = team.league;
+
+    // remove player from roster
     team.players.splice(playerIndex, 1);
-    await team.save();
+    await team.save({ session });
+
+    // remove their league access too if they were linked
+    if (linkedUserId) {
+      await LeagueMembership.findOneAndDelete(
+        {
+          league: leagueId,
+          user: linkedUserId,
+        },
+        { session },
+      );
+    }
+
+    await session.commitTransaction();
+    session.endSession();
 
     return res.status(200).json({
       success: true,
       message: "Player removed successfully.",
-      team, // Return updated team
+      team,
     });
   } catch (error) {
+    await session.abortTransaction();
+    session.endSession();
+
     return res.status(500).json({
       success: false,
       message: "Server error! Please try again.",
@@ -453,7 +488,7 @@ const removePlayerFromTeam = async (req, res) => {
  */
 const updatePlayer = async (req, res) => {
   const { teamId, playerId } = req.params;
-  const { name, jerseyNumber, contactInfo } = req.body;
+  const { name, jerseyNumber, email, phone } = req.body;
 
   // Validate both IDs
   if (!isValidObjectId(teamId)) {
@@ -519,8 +554,20 @@ const updatePlayer = async (req, res) => {
     }
 
     // Update contact info if provided (can be empty string to clear)
-    if (contactInfo !== undefined) {
-      player.contactInfo = contactInfo.trim();
+    if (email !== undefined) {
+      const normalizedEmail = email ? email.trim().toLowerCase() : "";
+      player.email = normalizedEmail;
+
+      if (!normalizedEmail) {
+        player.inviteStatus = "none";
+        player.leagueInvite = null;
+      } else if (!player.linkedUser && !player.leagueInvite) {
+        player.inviteStatus = "ready";
+      }
+    }
+
+    if (phone !== undefined) {
+      player.phone = phone ? phone.trim() : "";
     }
 
     await team.save();

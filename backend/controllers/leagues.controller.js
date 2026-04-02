@@ -1,11 +1,6 @@
 const mongoose = require("mongoose");
 const League = require("../models/leagues.model");
 const LeagueMembership = require("../models/leagueMembership.model");
-const Teams = require("../models/teams.model");
-const Games = require("../models/games.model");
-const {
-  generateRoundRobinSchedule,
-} = require("../helpers/generateRoundRobinSchedule");
 
 // small helpers
 const isValidObjectId = (id) => mongoose.Types.ObjectId.isValid(id);
@@ -169,7 +164,14 @@ const getLeagueById = async (req, res) => {
   }
 
   try {
-    const league = await League.findById(leagueId);
+    const [league, membership] = await Promise.all([
+      League.findById(leagueId),
+      LeagueMembership.findOne({
+        league: leagueId,
+        user: req.userId,
+        status: "active",
+      }).select("role status"),
+    ]);
 
     if (!league) {
       return res
@@ -177,7 +179,18 @@ const getLeagueById = async (req, res) => {
         .json({ success: false, message: "League not found." });
     }
 
-    return res.status(200).json({ success: true, league });
+    return res.status(200).json({
+      success: true,
+      league: {
+        ...league.toObject(),
+        currentUserMembership: membership
+          ? {
+              role: membership.role,
+              status: membership.status,
+            }
+          : null,
+      },
+    });
   } catch (error) {
     return res.status(500).json({
       success: false,

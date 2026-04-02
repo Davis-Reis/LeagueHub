@@ -15,6 +15,7 @@ import LeaguePreviewPage from "./pages/LeaguePreviewPage/LeaguePreviewPage";
 import LeagueDetailPage from "./pages/LeagueDetailPage/LeagueDetailPage";
 import TeamDetailPage from "./pages/TeamDetailPage/TeamDetailPage";
 import GameSchedule from "./pages/GameSchedulePage/GameSchedule";
+import AcceptInvitePage from "./pages/AcceptInvitePage/AcceptInvitePage";
 
 const VerifyEmailRoute = ({ children }) => {
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
@@ -103,6 +104,8 @@ function App() {
             </VerifyEmailRoute>
           }
         />
+
+        <Route path="/invite/accept" element={<AcceptInvitePage />} />
 
         <Route
           path="/dashboard"

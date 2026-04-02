@@ -20,4 +20,29 @@ const sendVerificationEmail = async (email, verificationToken) => {
   }
 };
 
-module.exports = { sendVerificationEmail };
+const sendLeagueInviteEmail = async (email, inviteLink, role) => {
+  const recipient = [{ email }];
+
+  try {
+    const response = await mailtrapClient.send({
+      from: sender,
+      to: recipient,
+      subject: "You're invited to join a league!",
+      html: `
+        <h2>You’ve been invited!</h2>
+        <p>You were invited as a <strong>${role}</strong>.</p>
+        <p>Click below to join the league:</p>
+        <a href="${inviteLink}" target="_blank">Accept Invite</a>
+        <p>This link will expire soon.</p>
+      `,
+      category: "League Invite",
+    });
+
+    console.log("Invite email sent:", response);
+  } catch (error) {
+    console.error("Error sending invite email:", error);
+    throw new Error("Failed to send invite email");
+  }
+};
+
+module.exports = { sendVerificationEmail, sendLeagueInviteEmail };

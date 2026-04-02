@@ -1,11 +1,13 @@
 import { useState } from "react";
 import { useAuthStore } from "../../stores/auth.store";
-import { useNavigate, Link } from "react-router-dom";
+import { useNavigate, Link, useSearchParams } from "react-router-dom";
 
 const LoginPage = () => {
   const login = useAuthStore((state) => state.login);
   const isLoading = useAuthStore((state) => state.isLoading);
   const error = useAuthStore((state) => state.error);
+  const [searchParams] = useSearchParams();
+  const redirect = searchParams.get("redirect");
 
   const navigate = useNavigate();
 
@@ -19,7 +21,7 @@ const LoginPage = () => {
 
     try {
       await login(form);
-      navigate("/dashboard");
+      navigate(redirect || "/dashboard");
     } catch (error) {
       console.log("Login failed");
     }
