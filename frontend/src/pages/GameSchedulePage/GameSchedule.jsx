@@ -75,6 +75,8 @@ const GameSchedule = () => {
     getGamesByLeagueId,
     updateGameScore,
     updateGameDetails,
+    startLiveGame,
+    endLiveGame,
     isLoading,
   } = useGameStore(
     useShallow((state) => ({
@@ -83,6 +85,8 @@ const GameSchedule = () => {
       getGamesByLeagueId: state.getGamesByLeagueId,
       updateGameScore: state.updateGameScore,
       updateGameDetails: state.updateGameDetails,
+      startLiveGame: state.startLiveGame,
+      endLiveGame: state.endLiveGame,
       isLoading: state.isLoading,
     })),
   );
@@ -119,9 +123,10 @@ const GameSchedule = () => {
   // Handle score submission
   const handleScoreSubmit = async (gameId) => {
     try {
+      const game = games.find(g => g._id === gameId);
       await updateGameScore(gameId, {
         ...scoreForm,
-        status: "completed",
+        status: game?.status === "live" ? "live" : "completed",
       });
       toast.success("Score updated!");
       setEditingGame(null);
@@ -303,7 +308,7 @@ const GameSchedule = () => {
         <div
           style={{
             display: "grid",
-            gridTemplateColumns: "repeat(4, 1fr)",
+            gridTemplateColumns: "repeat(5, 1fr)",
             gap: "1.5rem",
             marginBottom: "3rem",
           }}
@@ -313,6 +318,10 @@ const GameSchedule = () => {
             {
               label: "Games",
               value: games.filter((g) => !g.isByeMatch).length,
+            },
+            {
+              label: "Live",
+              value: games.filter((g) => g.status === "live").length,
             },
             {
               label: "Completed",
@@ -505,6 +514,8 @@ const GameSchedule = () => {
                           background:
                             game.status === "completed"
                               ? "rgba(0, 255, 135, 0.03)"
+                              : game.status === "live"
+                              ? "rgba(255, 107, 107, 0.03)"
                               : "transparent",
                         }}
                       >
@@ -660,6 +671,8 @@ const GameSchedule = () => {
                                   color:
                                     game.status === "completed"
                                       ? "var(--green)"
+                                      : game.status === "live"
+                                      ? "#ff6b6b"
                                       : "var(--white-muted)",
                                   textTransform: "uppercase",
                                   letterSpacing: "0.05em",
@@ -668,6 +681,8 @@ const GameSchedule = () => {
                               >
                                 {game.status === "completed"
                                   ? "Final"
+                                  : game.status === "live"
+                                  ? "Live"
                                   : "Scheduled"}
                               </div>
 
@@ -863,6 +878,76 @@ const GameSchedule = () => {
                                   ? "Edit Score"
                                   : "Enter Score"}
                               </button>
+
+                              {game.status === "scheduled" && (
+                                <button
+                                  onClick={async () => {
+                                    try {
+                                      await startLiveGame(game._id);
+                                      toast.success("Game started live!");
+                                    } catch (error) {
+                                      toast.error(error.message);
+                                    }
+                                  }}
+                                  style={{
+                                    padding: "0.5rem 1rem",
+                                    background: "var(--green)",
+                                    border: "1px solid var(--green)",
+                                    color: "var(--black)",
+                                    cursor: "pointer",
+                                    fontSize: "0.75rem",
+                                    textTransform: "uppercase",
+                                    letterSpacing: "0.05em",
+                                    transition: "all 0.15s",
+                                  }}
+                                  onMouseEnter={(e) => {
+                                    e.currentTarget.style.background = "transparent";
+                                    e.currentTarget.style.color = "var(--green)";
+                                  }}
+                                  onMouseLeave={(e) => {
+                                    e.currentTarget.style.background = "var(--green)";
+                                    e.currentTarget.style.color = "var(--black)";
+                                  }}
+                                >
+                                  Start Game
+                                </button>
+                              )}
+
+                              {game.status === "live" && (
+                                <button
+                                  onClick={async () => {
+                                    try {
+                                      await endLiveGame(game._id);
+                                      toast.success("Game ended!");
+                                    } catch (error) {
+                                      toast.error(error.message);
+                                    }
+                                  }}
+                                  style={{
+                                    padding: "0.5rem 1rem",
+                                    background: "var(--red)",
+                                    border: "1px solid var(--red)",
+                                    color: "var(--white)",
+                                    cursor: "pointer",
+                                    fontSize: "0.75rem",
+                                    textTransform: "uppercase",
+                                    letterSpacing: "0.05em",
+                                    transition: "all 0.15s",
+                                  }}
+                                  onMouseEnter={(e) => {
+                                    e.currentTarget.style.background = "transparent";
+                                    e.currentTarget.style.borderColor = "var(--red)";
+                                    e.currentTarget.style.color = "var(--red)";
+                                  }}
+                                  onMouseLeave={(e) => {
+                                    e.currentTarget.style.background = "var(--red)";
+                                    e.currentTarget.style.borderColor = "var(--red)";
+                                    e.currentTarget.style.color = "var(--white)";
+                                  }}
+                                >
+                                  End Game
+                                </button>
+                              )}
                             </div>
                           </>
                         )}
