@@ -154,6 +154,33 @@ const getAdminLeagues = async (req, res) => {
   }
 };
 
+const getMyLeagues = async (req, res) => {
+  try {
+    const userId = req.userId;
+    const { role } = req.query;
+
+    const memberFilter = { user: userId, status: "active" };
+    if (role) memberFilter.role = role;
+
+    const memberships = await LeagueMembership.find(memberFilter).populate({
+      path: "league",
+      match: { isActive: true },
+    });
+
+    const leagues = memberships
+      .filter((m) => m.league)
+      .map((m) => ({ ...m.league.toObject(), memberRole: m.role }));
+
+    return res.status(200).json({ success: true, leagues });
+  } catch (error) {
+    return res.status(500).json({
+      success: false,
+      message: "Server error! Please try again.",
+      error: error.message,
+    });
+  }
+};
+
 const getLeagueById = async (req, res) => {
   const leagueId = req.params.leagueId;
 
@@ -369,12 +396,49 @@ const restoreLeague = async (req, res) => {
   }
 };
 
+const getLeagueCoaches = async (req, res) => {
+  const { leagueId } = req.params;
+  if (!isValidObjectId(leagueId)) {
+    return res
+      .status(400)
+      .json({ success: false, message: "Invalid league id." });
+  }
+
+  try {
+    const coaches = await LeagueMembership.find({
+      league: leagueId,
+      role: "coach",
+      status: "active",
+    }).populate("user", "firstName lastName email _id");
+
+    const result = coaches
+      .filter((m) => m.user)
+      .map((m) => ({
+        _id: m.user._id,
+        firstName: m.user.firstName,
+        lastName: m.user.lastName,
+        email: m.user.email,
+        membershipId: m._id,
+      }));
+
+    return res.status(200).json({ success: true, coaches: result });
+  } catch (error) {
+    return res.status(500).json({
+      success: false,
+      message: "Server error! Please try again.",
+      error: error.message,
+    });
+  }
+};
+
 module.exports = {
   createLeague,
   getAllLeagues,
   getAdminLeagues,
+  getMyLeagues,
   getLeagueById,
   updateLeague,
   deleteLeague,
   restoreLeague,
+  getLeagueCoaches,
 };

@@ -284,7 +284,7 @@ const getTeamById = async (req, res) => {
  */
 const updateTeam = async (req, res) => {
   const { teamId } = req.params;
-  const { name, coach } = req.body;
+  const { name, coach, coachUserId } = req.body;
 
   if (!isValidObjectId(teamId)) {
     return res
@@ -301,15 +301,12 @@ const updateTeam = async (req, res) => {
         .json({ success: false, message: "Team not found." });
     }
 
-    // If updating the name, check for duplicates
     if (name && name.trim()) {
-      // Check if another team in the same league has this name
-      // Exclude the current team from the search using $ne (not equal)
       const existingTeam = await Team.findOne({
         league: team.league,
         name: name.trim(),
         isActive: true,
-        _id: { $ne: teamId }, // Exclude current team
+        _id: { $ne: teamId },
       });
 
       if (existingTeam) {
@@ -322,9 +319,12 @@ const updateTeam = async (req, res) => {
       team.name = name.trim();
     }
 
-    // Update coach if provided (can be empty string to remove coach)
     if (coach !== undefined) {
       team.coach = coach;
+    }
+
+    if (coachUserId !== undefined) {
+      team.coachUserId = coachUserId || null;
     }
 
     await team.save();
@@ -592,12 +592,17 @@ const getMyTeams = async (req, res) => {
   try {
     const teams = await Team.find({
       isActive: true,
-      "players.linkedUser": req.userId,
+      $or: [
+        { "players.linkedUser": req.userId },
+        { coachUserId: req.userId },
+      ],
     })
       .populate("league", "name sportType")
       .sort({ createdAt: -1 });
 
     const formattedTeams = teams.map((team) => {
+      const isCoachOfTeam =
+        team.coachUserId?.toString() === req.userId;
       const matchedPlayer = team.players.find(
         (player) => player.linkedUser?.toString() === req.userId,
       );
@@ -606,9 +611,13 @@ const getMyTeams = async (req, res) => {
         _id: team._id,
         name: team.name,
         coach: team.coach,
+        coachUserId: team.coachUserId || null,
         league: team.league,
+        myRole: isCoachOfTeam ? "coach" : "player",
         myPlayerId: matchedPlayer?._id || null,
-        myName: matchedPlayer?.name || "",
+        myName: isCoachOfTeam
+          ? team.coach || "Coach"
+          : matchedPlayer?.name || "",
         myJerseyNumber: matchedPlayer?.jerseyNumber || null,
       };
     });

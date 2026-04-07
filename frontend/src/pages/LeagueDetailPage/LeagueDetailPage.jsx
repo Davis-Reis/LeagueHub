@@ -20,8 +20,10 @@ import CreateLeagueModal from "../../components/Dashboard/CreateLeagueModal";
 import { useLeagueStore } from "../../stores/league.store";
 import { useTeamStore } from "../../stores/team.store";
 import { useGameStore } from "../../stores/game.store";
+import { useLeagueInviteStore } from "../../stores/leagueInvite.store";
 import { useShallow } from "zustand/react/shallow";
 import { useLeagueRoleStore } from "../../stores/leagueRole.store";
+import { useAuthStore } from "../../stores/auth.store";
 
 /**
  * Icon component - renders SVG icons for the settings menu
@@ -70,19 +72,23 @@ const LeagueDetailPage = () => {
   const { leagueId } = useParams();
   const navigate = useNavigate();
 
+  const user = useAuthStore((s) => s.user);
   const fetchMembership = useLeagueRoleStore((s) => s.fetchMembership);
   const getRole = useLeagueRoleStore((s) => s.getRole);
 
   const role = getRole(leagueId);
   const isAdmin = role === "admin";
+  const isCoach = role === "coach";
 
   // ============ Modal visibility states ============
-  const [showCreateTeam, setShowCreateTeam] = useState(false); // Create team modal
-  const [showConfig, setShowConfig] = useState(false); // Settings menu modal
-  const [showEditLeague, setShowEditLeague] = useState(false); // Edit league form modal
+  const [showCreateTeam, setShowCreateTeam] = useState(false);
+  const [showConfig, setShowConfig] = useState(false);
+  const [showEditLeague, setShowEditLeague] = useState(false);
+  const [showInviteCoach, setShowInviteCoach] = useState(false);
 
   // ============ Form data states ============
-  const [teamName, setTeamName] = useState(""); // New team name input
+  const [teamName, setTeamName] = useState("");
+  const [coachInviteEmail, setCoachInviteEmail] = useState("");
   const [league, setLeague] = useState(null); // Current league data
   const [loading, setLoading] = useState(true); // Loading state for initial fetch
 
@@ -109,7 +115,8 @@ const LeagueDetailPage = () => {
     })),
   );
 
-  // Get game/schedule functions from the game store
+  const { createLeagueInvite } = useLeagueInviteStore();
+
   const { generateSchedule, getGamesByLeagueId, games } = useGameStore(
     useShallow((state) => ({
       generateSchedule: state.generateSchedule,
@@ -263,6 +270,34 @@ const LeagueDetailPage = () => {
     }
   };
 
+  const handleInviteCoach = async (e) => {
+    e.preventDefault();
+    if (!isAdmin) return toast.error("Only admins can invite coaches.");
+    if (!coachInviteEmail.trim()) {
+      toast.error("Email is required.");
+      return;
+    }
+
+    try {
+      const result = await createLeagueInvite(leagueId, {
+        email: coachInviteEmail.trim(),
+        role: "coach",
+      });
+
+      if (result.inviteLink) {
+        toast.success(`Invite link: ${result.inviteLink}`, { duration: 30000 });
+        console.log("Coach invite link:", result.inviteLink);
+      } else {
+        toast.success("Coach invite sent successfully!");
+      }
+
+      setCoachInviteEmail("");
+      setShowInviteCoach(false);
+    } catch (error) {
+      toast.error(error.message || "Failed to send coach invite.");
+    }
+  };
+
   // ============ Loading State ============
   if (loading) {
     return (
@@ -411,7 +446,11 @@ const LeagueDetailPage = () => {
               {league.name}
             </h1>
             <p style={{ color: "var(--white-dim)" }}>
-              Manage teams, rosters, and league settings
+              {isAdmin
+                ? "Manage teams, rosters, and league settings"
+                : isCoach
+                  ? "View teams and manage your roster"
+                  : "View league teams and schedule"}
             </p>
           </div>
 
@@ -442,6 +481,22 @@ const LeagueDetailPage = () => {
               >
                 <Icon name="calendar" size={18} color="var(--green)" />
                 View Schedule
+              </button>
+            )}
+
+            {isAdmin && (
+              <button
+                className="outline"
+                onClick={() => setShowInviteCoach(true)}
+                style={{
+                  padding: "0.875rem 1.5rem",
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "0.5rem",
+                }}
+              >
+                <Icon name="users" size={18} color="var(--green)" />
+                Invite Coach
               </button>
             )}
 
@@ -963,7 +1018,48 @@ const LeagueDetailPage = () => {
                 </div>
               </button>
 
-              {/* Announcements button - placeholder for future feature */}
+              {/* Invite Coach button */}
+              <button
+                className="outline"
+                style={{
+                  padding: "1rem 1.5rem",
+                  textAlign: "left",
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "1rem",
+                }}
+                onClick={() => {
+                  setShowConfig(false);
+                  setShowInviteCoach(true);
+                }}
+              >
+                <div
+                  style={{
+                    width: "24px",
+                    display: "flex",
+                    justifyContent: "center",
+                  }}
+                >
+                  <Icon name="users" size={20} color="var(--green)" />
+                </div>
+                <div>
+                  <div style={{ fontWeight: 600, marginBottom: "0.25rem" }}>
+                    Invite Coach
+                  </div>
+                  <div
+                    style={{
+                      fontSize: "0.8rem",
+                      color: "var(--white-muted)",
+                      textTransform: "none",
+                      letterSpacing: "normal",
+                    }}
+                  >
+                    Send an invite to add a coach to this league
+                  </div>
+                </div>
+              </button>
+
+              {/* Announcements button */}
               <button
                 className="outline"
                 style={{
@@ -1083,7 +1179,6 @@ const LeagueDetailPage = () => {
             </h2>
 
             <form onSubmit={handleUpdateLeague}>
-              {/* League name input */}
               <div style={{ marginBottom: "1rem" }}>
                 <label style={labelStyle}>League Name</label>
                 <input
@@ -1096,7 +1191,6 @@ const LeagueDetailPage = () => {
                 />
               </div>
 
-              {/* Sport type dropdown */}
               <div style={{ marginBottom: "1rem" }}>
                 <label style={labelStyle}>Sport Type</label>
                 <select
@@ -1116,7 +1210,6 @@ const LeagueDetailPage = () => {
                 </select>
               </div>
 
-              {/* Max teams input */}
               <div style={{ marginBottom: "1rem" }}>
                 <label style={labelStyle}>Max Teams</label>
                 <input
@@ -1130,7 +1223,6 @@ const LeagueDetailPage = () => {
                 />
               </div>
 
-              {/* Season date inputs - side by side */}
               <div
                 style={{
                   display: "grid",
@@ -1163,7 +1255,6 @@ const LeagueDetailPage = () => {
                 </div>
               </div>
 
-              {/* Form action buttons */}
               <div
                 style={{
                   display: "flex",
@@ -1185,6 +1276,86 @@ const LeagueDetailPage = () => {
                   style={{ padding: "0.75rem 1.5rem" }}
                 >
                   Save Changes
+                </button>
+              </div>
+            </form>
+          </div>
+        </CreateLeagueModal>
+      )}
+
+      {/* ============ INVITE COACH MODAL ============ */}
+      {isAdmin && showInviteCoach && (
+        <CreateLeagueModal onClose={() => setShowInviteCoach(false)}>
+          <div>
+            <h2
+              style={{
+                fontFamily: "'Bebas Neue', sans-serif",
+                fontSize: "1.75rem",
+                marginBottom: "0.5rem",
+              }}
+            >
+              INVITE <span style={{ color: "var(--green)" }}>COACH</span>
+            </h2>
+            <p
+              style={{
+                color: "var(--white-muted)",
+                fontSize: "0.85rem",
+                marginBottom: "1.5rem",
+              }}
+            >
+              Send an invite link to add a coach to this league. The coach must
+              have a LeagueHub account with the same email.
+            </p>
+
+            <form onSubmit={handleInviteCoach}>
+              <div style={{ marginBottom: "1.5rem" }}>
+                <label style={labelStyle}>Coach Email</label>
+                <input
+                  type="email"
+                  placeholder="coach@example.com"
+                  value={coachInviteEmail}
+                  onChange={(e) => setCoachInviteEmail(e.target.value)}
+                  style={{ width: "100%" }}
+                  autoFocus
+                  required
+                />
+              </div>
+
+              <div
+                style={{
+                  padding: "1rem",
+                  background: "rgba(59, 130, 246, 0.08)",
+                  border: "1px solid rgba(59, 130, 246, 0.2)",
+                  marginBottom: "1.5rem",
+                  fontSize: "0.8rem",
+                  color: "var(--white-dim)",
+                }}
+              >
+                The coach will receive a link to join this league. Once they
+                accept, they can manage teams, rosters, and attendance.
+              </div>
+
+              <div
+                style={{
+                  display: "flex",
+                  gap: "1rem",
+                  justifyContent: "flex-end",
+                }}
+              >
+                <button
+                  type="button"
+                  onClick={() => setShowInviteCoach(false)}
+                  className="outline"
+                  style={{ padding: "0.75rem 1.5rem" }}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="primary"
+                  style={{ padding: "0.75rem 1.5rem" }}
+                >
+                  Send Invite
                 </button>
               </div>
             </form>

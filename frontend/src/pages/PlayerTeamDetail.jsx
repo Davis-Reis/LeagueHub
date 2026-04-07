@@ -3,12 +3,14 @@ import { useNavigate, useParams } from "react-router-dom";
 import Navbar from "../components/Navbar";
 import { useTeamStore } from "../stores/team.store";
 import { useGameStore } from "../stores/game.store";
+import { useAnnouncementStore } from "../stores/announcement.store";
 
 const PlayerTeamDetail = () => {
   const { teamId } = useParams();
   const navigate = useNavigate();
   const { getTeamById, isLoading, error } = useTeamStore();
   const { getUpcomingGames, upcomingGames } = useGameStore();
+  const { announcements, getTeamAnnouncements } = useAnnouncementStore();
 
   const [team, setTeam] = useState(null);
 
@@ -17,13 +19,14 @@ const PlayerTeamDetail = () => {
       try {
         const foundTeam = await getTeamById(teamId);
         setTeam(foundTeam);
+        getTeamAnnouncements(teamId).catch(() => {});
       } catch (err) {
         console.error(err);
       }
     };
 
     if (teamId) fetchTeam();
-  }, [teamId, getTeamById]);
+  }, [teamId, getTeamById, getTeamAnnouncements]);
 
   useEffect(() => {
     const fetchGames = async () => {
@@ -469,6 +472,99 @@ const PlayerTeamDetail = () => {
                 })}
               </tbody>
             </table>
+          )}
+        </div>
+
+        {/* announcements */}
+        <div
+          style={{
+            background: "var(--charcoal)",
+            border: "1px solid var(--grey)",
+            marginBottom: "2rem",
+          }}
+        >
+          <div
+            style={{
+              padding: "1.25rem 1.5rem",
+              borderBottom: "1px solid var(--grey)",
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+            }}
+          >
+            <h2
+              style={{
+                fontFamily: "'Bebas Neue', sans-serif",
+                fontSize: "1.25rem",
+                letterSpacing: "0.05em",
+              }}
+            >
+              TEAM ANNOUNCEMENTS
+            </h2>
+            <span style={{ fontSize: "0.75rem", color: "var(--white-muted)" }}>
+              {announcements.length}{" "}
+              {announcements.length === 1 ? "post" : "posts"}
+            </span>
+          </div>
+
+          {announcements.length === 0 ? (
+            <div
+              style={{
+                padding: "3rem 2rem",
+                textAlign: "center",
+                color: "var(--white-muted)",
+              }}
+            >
+              No announcements yet.
+            </div>
+          ) : (
+            <div style={{ display: "flex", flexDirection: "column" }}>
+              {announcements.map((a, idx) => (
+                <div
+                  key={a._id}
+                  style={{
+                    padding: "1.25rem 1.5rem",
+                    borderBottom:
+                      idx < announcements.length - 1
+                        ? "1px solid var(--grey)"
+                        : "none",
+                  }}
+                >
+                  {a.title && (
+                    <div
+                      style={{
+                        fontWeight: 600,
+                        fontSize: "1rem",
+                        marginBottom: "0.3rem",
+                      }}
+                    >
+                      {a.title}
+                    </div>
+                  )}
+                  <div
+                    style={{
+                      fontSize: "0.75rem",
+                      color: "var(--white-muted)",
+                      marginBottom: "0.5rem",
+                    }}
+                  >
+                    {a.author?.name || "Coach"} &middot;{" "}
+                    {new Date(a.createdAt).toLocaleString()}
+                  </div>
+                  <p
+                    style={{
+                      color: "var(--white-dim)",
+                      fontSize: "0.9rem",
+                      lineHeight: 1.5,
+                      whiteSpace: "pre-wrap",
+                      margin: 0,
+                    }}
+                  >
+                    {a.body}
+                  </p>
+                </div>
+              ))}
+            </div>
           )}
         </div>
 

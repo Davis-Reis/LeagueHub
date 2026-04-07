@@ -104,11 +104,16 @@ const teamSchema = new mongoose.Schema(
       default: [],
     },
 
-    // Name of the team's head coach (optional)
     coach: {
       type: String,
       trim: true,
       default: "",
+    },
+
+    coachUserId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      default: null,
     },
 
     // Reference to the admin user who created this team
