@@ -204,7 +204,13 @@ const login = async (req, res) => {
 // POST /api/auth/logout
 const logout = async (req, res) => {
   // remove any cookie given
-  res.clearCookie("token");
+  res.clearCookie("token", {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "strict",
+    path: "/",
+  });
+
   return res
     .status(200)
     .json({ success: true, message: "Logged out successfully." });

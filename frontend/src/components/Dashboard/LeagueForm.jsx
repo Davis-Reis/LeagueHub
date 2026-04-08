@@ -1,7 +1,5 @@
 import { useEffect, useState } from "react";
-import styles from "./LeagueForm.module.css";
 
-// Displays the form for league creation. Will be rendered in a pop-up modal.
 const LeagueForm = ({ league, onSubmit, onClose }) => {
   const [name, setName] = useState("");
   const [sportType, setSportType] = useState("");
@@ -9,95 +7,129 @@ const LeagueForm = ({ league, onSubmit, onClose }) => {
   const [seasonStart, setSeasonStart] = useState("");
   const [seasonEnd, setSeasonEnd] = useState("");
 
-    // pre-fills league information for editing data or leaves it blank for creation.
-    useEffect(() => {
+  useEffect(() => {
     if (league) {
-        setName(league.name || "");
-        setSportType(league.sportType || "");
-        setMaxTeamCount(league.maxTeamCount || "");
-
-        setSeasonStart(
-        league.seasonStart ? league.seasonStart.split("T")[0] : ""
-        );
-
-        setSeasonEnd(
-        league.seasonEnd ? league.seasonEnd.split("T")[0] : ""
-        );
+      setName(league.name || "");
+      setSportType(league.sportType || "");
+      setMaxTeamCount(league.maxTeamCount || "");
+      setSeasonStart(league.seasonStart ? league.seasonStart.split("T")[0] : "");
+      setSeasonEnd(league.seasonEnd ? league.seasonEnd.split("T")[0] : "");
     }
-    }, [league]);
+  }, [league]);
 
- const handleSubmit = async (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    await onSubmit({ name, sportType, seasonStart,
-                    seasonEnd, maxTeamCount });
+    await onSubmit({ name, sportType, seasonStart, seasonEnd, maxTeamCount });
     onClose();
   };
 
+  const labelStyle = {
+    display: "block",
+    fontSize: "0.75rem",
+    textTransform: "uppercase",
+    letterSpacing: "0.1em",
+    color: "var(--white-muted)",
+    marginBottom: "0.5rem",
+  };
+
   return (
-    <form onSubmit={handleSubmit} className={styles.form}>
-      <input
-        placeholder="League Name"
-        value={name}
-        required
-        onChange={(e) => setName(e.target.value)}
-      />
-
-      <select
-        value={sportType}
-        required
-        onChange={(e) => setSportType(e.target.value)}
+    <div>
+      <h2
+        style={{
+          fontFamily: "'Bebas Neue', sans-serif",
+          fontSize: "1.75rem",
+          marginBottom: "1.5rem",
+        }}
       >
-        <option value="">Select sport</option>
-        <option value="Soccer">Soccer</option>
-        <option value="Volleyball">Volleyball</option>
-        <option value="Football">Football</option>
-        <option value="Basketball">Basketball</option>
-      </select>
+        {league ? "EDIT" : "CREATE"} <span style={{ color: "var(--green)" }}>LEAGUE</span>
+      </h2>
 
-      <input
-        type="number"
-        placeholder="Number of Teams"
-        value={maxTeamCount}
-        required
-        onChange={(e) => setMaxTeamCount(e.target.value)}
-      />
+      <form onSubmit={handleSubmit}>
+        <div style={{ marginBottom: "1rem" }}>
+          <label style={labelStyle}>League Name</label>
+          <input
+            type="text"
+            placeholder="Enter league name"
+            value={name}
+            required
+            onChange={(e) => setName(e.target.value)}
+            style={{ width: "100%" }}
+          />
+        </div>
 
-        <div className={styles.dateField}>
-            <label className={styles.dateLabel}>Season Start</label>
+        <div style={{ marginBottom: "1rem" }}>
+          <label style={labelStyle}>Sport Type</label>
+          <select
+            value={sportType}
+            required
+            onChange={(e) => setSportType(e.target.value)}
+            style={{ width: "100%" }}
+          >
+            <option value="">Select sport</option>
+            <option value="Soccer">Soccer</option>
+            <option value="Volleyball">Volleyball</option>
+            <option value="Football">Football</option>
+            <option value="Basketball">Basketball</option>
+            <option value="Baseball">Baseball</option>
+            <option value="Hockey">Hockey</option>
+            <option value="Tennis">Tennis</option>
+          </select>
+        </div>
+
+        <div style={{ marginBottom: "1rem" }}>
+          <label style={labelStyle}>Max Teams</label>
+          <input
+            type="number"
+            placeholder="Number of teams"
+            value={maxTeamCount}
+            required
+            min="2"
+            onChange={(e) => setMaxTeamCount(e.target.value)}
+            style={{ width: "100%" }}
+          />
+        </div>
+
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1rem", marginBottom: "1.5rem" }}>
+          <div>
+            <label style={labelStyle}>Season Start</label>
             <input
-                type="date"
-                value={seasonStart}
-                required
-                onChange={(e) => setSeasonStart(e.target.value)}
+              type="date"
+              value={seasonStart}
+              required
+              onChange={(e) => setSeasonStart(e.target.value)}
+              style={{ width: "100%" }}
             />
-        </div>
+          </div>
 
-        <div className={styles.dateField}>
-            <label className={styles.dateLabel}>Season End</label>
+          <div>
+            <label style={labelStyle}>Season End</label>
             <input
-                type="date"
-                value={seasonEnd}
-                required
-                onChange={(e) => setSeasonEnd(e.target.value)}
+              type="date"
+              value={seasonEnd}
+              required
+              onChange={(e) => setSeasonEnd(e.target.value)}
+              style={{ width: "100%" }}
             />
+          </div>
         </div>
-        <div className={styles.buttonRow}>
-            <button
-                type="button"
-                onClick={onClose}
-                className={styles.cancelButton}
-            >
-                Cancel
-            </button>
 
-            <button
-                type="submit"
-                className={styles.saveButton}
-            >
-                Save
-            </button>
+        <div style={{ display: "flex", gap: "1rem", justifyContent: "flex-end" }}>
+          <button
+            type="button"
+            onClick={onClose}
+            className="outline"
+            style={{ padding: "0.75rem 1.5rem" }}
+          >
+            Cancel
+          </button>
+
+          <button type="submit" className="primary" style={{ padding: "0.75rem 1.5rem" }}>
+            {league ? "Update" : "Create"} League
+          </button>
         </div>
-    </form>
+      </form>
+    </div>
   );
-}
+};
+
 export default LeagueForm;

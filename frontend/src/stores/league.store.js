@@ -1,18 +1,35 @@
+/**
+ * league.store.js
+ *
+ * Zustand store for league state management.
+ * Handles all league-related operations including:
+ * - Fetching all public leagues
+ * - Fetching leagues created by a specific admin
+ * - Creating, updating, and deleting leagues
+ * - Managing league settings (name, sport type, dates, team limits)
+ */
+
 import { create } from "zustand";
-import { 
+import {
   allLeaguesRequest,
+  getLeagueByIdRequest,
   createLeagueRequest,
   updateLeagueRequest,
   deleteLeagueRequest,
-  adminLeaguesRequest
- } from "../apis/league.api";
+  adminLeaguesRequest,
+  generateLeagueScheduleRequest,
+} from "../apis/league.api";
 
 export const useLeagueStore = create((set) => ({
-  leagues: [],        // array of leagues
-  error: null,
-  isLoading: false,
+  leagues: [], // Array of league objects
+  generatedSchedule: null, // Schedule message when complete
+  schedulePreview: [], // Array of game schedules
+  error: null, // Error message if any operation fails
+  isLoading: false, // Loading state for async operations
 
-  // Fetch all leagues
+  /**
+   * Fetch all public leagues (for browse page)
+   */
   getAllLeagues: async () => {
     set({ error: null });
 
@@ -22,12 +39,25 @@ export const useLeagueStore = create((set) => ({
       set({
         leagues: response.data.leagues, // store the array
       });
-
     } catch (error) {
       set({
         leagues: [],
         error: "Failed to fetch leagues",
       });
+    }
+  },
+
+  // Fetch a single league by ID
+  getLeagueById: async (leagueId) => {
+    set({ error: null });
+
+    try {
+      const response = await getLeagueByIdRequest(leagueId);
+      return response.data.league;
+    } catch (error) {
+      const message = error.response?.data?.message || "Failed to fetch league";
+      set({ error: message });
+      throw new Error(message);
     }
   },
 
@@ -40,7 +70,6 @@ export const useLeagueStore = create((set) => ({
       set({
         leagues: response.data.leagues, // store the array
       });
-
     } catch (error) {
       set({
         leagues: [],
@@ -58,14 +87,15 @@ export const useLeagueStore = create((set) => ({
 
       set((state) => ({
         leagues: [...state.leagues, response.data.league],
-        isLoading: false
+        isLoading: false,
       }));
       return response.data;
     } catch (error) {
-      const message = error.response?.data?.message || "Failed to create league";
+      const message =
+        error.response?.data?.message || "Failed to create league";
       set({
         isLoading: false,
-        error: message
+        error: message,
       });
       throw new Error(message);
     }
@@ -81,19 +111,20 @@ export const useLeagueStore = create((set) => ({
         leagues: state.leagues.map((league) =>
           league._id === response.data.league._id
             ? response.data.league
-            : league
+            : league,
         ),
-        isLoading: false
+        isLoading: false,
       }));
       return response.data;
-    } catch(error){
-        const message = error.response?.data?.message || "Failed to update league data";
-        set({
-          isLoading: false,
-          error: message
-        });
-        throw new Error(message);
-      }
+    } catch (error) {
+      const message =
+        error.response?.data?.message || "Failed to update league data";
+      set({
+        isLoading: false,
+        error: message,
+      });
+      throw new Error(message);
+    }
   },
 
   // Delete the league
@@ -104,20 +135,49 @@ export const useLeagueStore = create((set) => ({
       const response = await deleteLeagueRequest(leagueId);
 
       set((state) => ({
-        leagues: state.leagues.filter(
-          (league) => league._id !== leagueId
-        ),
+        leagues: state.leagues.filter((league) => league._id !== leagueId),
       }));
       return response.data;
-    } catch(error){
-      const message = error.response?.data?.message || "Failed to archive league";
+    } catch (error) {
+      const message =
+        error.response?.data?.message || "Failed to archive league";
       set({
-          isLoading: false,
-          error: message
+        isLoading: false,
+        error: message,
       });
-      throw new Error(message);      
+      throw new Error(message);
     }
   },
+
+  // Generate games schedule
+  generateLeagueSchedule: async (leagueId) => {
+    set({ isLoading: true, error: null });
+
+    try {
+      const response = await generateLeagueScheduleRequest(leagueId);
+
+      set({
+        generatedSchedule: response.data,
+        schedulePreview: response.data.schedulePreview || [],
+        isLoading: false,
+      });
+
+      return response.data;
+    } catch (error) {
+      const message =
+        error.response?.data?.message || "Failed to generate schedule";
+
+      set({ isLoading: false, error: message });
+
+      throw new Error(message);
+    }
+  },
+
+  clearGeneratedSchedule: () =>
+    set({
+      generatedSchedule: null,
+      schedulePreview: [],
+    }),
 
   clearError: () => set({ error: null }),
 }));

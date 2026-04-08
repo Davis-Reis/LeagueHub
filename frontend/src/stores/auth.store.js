@@ -18,7 +18,14 @@ export const useAuthStore = create((set) => ({
     set({ isLoading: true, error: null });
     try {
       const response = await signupRequest(data);
-      set({ isLoading: false });
+
+      set({
+        user: response.data.user,
+        isAuthenticated: true,
+        isLoading: false,
+        hasCheckedAuth: true,
+      });
+
       return response.data;
     } catch (error) {
       set({
@@ -72,7 +79,12 @@ export const useAuthStore = create((set) => ({
     try {
       await logoutRequest();
     } finally {
-      set({ user: null, isAuthenticated: false, isLoading: false });
+      set({
+        user: null,
+        isAuthenticated: false,
+        isLoading: false,
+        hasCheckedAuth: true,
+      });
     }
   },
 

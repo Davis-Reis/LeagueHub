@@ -44,10 +44,10 @@ const createLeague = async (req, res) => {
       message: "Season Start and Season End must be valid dates.",
     });
   }
-  if (start >= end) {
+  if (start > end) {
     return res.status(400).json({
       success: false,
-      message: "Season Start must be before Season End.",
+      message: "Season Start must be on or before Season End.",
     });
   }
 
@@ -127,32 +127,32 @@ const getAllLeagues = async (req, res) => {
 };
 
 // Get all leagues made by specific admin
-const getAdminLeagues = async(req, res) => {
-    const { userId } = req.params;
-    if (!isValidObjectId(userId)) {
-      return res
-        .status(400)
-        .json({ success: false, message: "Invalid user id." });
-    }
-    try {
-      const { sportType, isActive, isPublished } = req.query;
+const getAdminLeagues = async (req, res) => {
+  const { userId } = req.params;
+  if (!isValidObjectId(userId)) {
+    return res
+      .status(400)
+      .json({ success: false, message: "Invalid user id." });
+  }
+  try {
+    const { sportType, isActive, isPublished } = req.query;
 
-      const filter = { createdBy: userId, isActive: true };
-      if (sportType) filter.sportType = sportType;
-      if (isActive !== undefined) filter.isActive = isActive === "true";
-      if (isPublished !== undefined) filter.isPublished = isPublished === "true";
+    const filter = { createdBy: userId, isActive: true };
+    if (sportType) filter.sportType = sportType;
+    if (isActive !== undefined) filter.isActive = isActive === "true";
+    if (isPublished !== undefined) filter.isPublished = isPublished === "true";
 
-      const leagues = await League.find(filter).sort({ createdAt: -1 });
+    const leagues = await League.find(filter).sort({ createdAt: -1 });
 
-      return res.status(200).json({ success: true, leagues });
-    } catch (error) {
-      return res.status(500).json({
-        success: false,
-        message: "Server error! Please try again.",
-        error: error.message,
-      });
-    }
-}
+    return res.status(200).json({ success: true, leagues });
+  } catch (error) {
+    return res.status(500).json({
+      success: false,
+      message: "Server error! Please try again.",
+      error: error.message,
+    });
+  }
+};
 
 const getLeagueById = async (req, res) => {
   const leagueId = req.params.leagueId;
@@ -164,7 +164,14 @@ const getLeagueById = async (req, res) => {
   }
 
   try {
-    const league = await League.findById(leagueId);
+    const [league, membership] = await Promise.all([
+      League.findById(leagueId),
+      LeagueMembership.findOne({
+        league: leagueId,
+        user: req.userId,
+        status: "active",
+      }).select("role status"),
+    ]);
 
     if (!league) {
       return res
@@ -172,7 +179,18 @@ const getLeagueById = async (req, res) => {
         .json({ success: false, message: "League not found." });
     }
 
-    return res.status(200).json({ success: true, league });
+    return res.status(200).json({
+      success: true,
+      league: {
+        ...league.toObject(),
+        currentUserMembership: membership
+          ? {
+              role: membership.role,
+              status: membership.status,
+            }
+          : null,
+      },
+    });
   } catch (error) {
     return res.status(500).json({
       success: false,
@@ -247,7 +265,7 @@ const updateLeague = async (req, res) => {
   if (
     updates.seasonStart &&
     updates.seasonEnd &&
-    updates.seasonStart >= updates.seasonEnd
+    updates.seasonStart > updates.seasonEnd
   ) {
     return res.status(400).json({
       success: false,

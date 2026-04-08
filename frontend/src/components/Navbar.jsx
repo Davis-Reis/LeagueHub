@@ -13,64 +13,148 @@ const Navbar = () => {
     navigate("/");
   };
 
+  const NavLink = ({ children, onClick }) => (
+    <button
+      onClick={onClick}
+      style={{
+        background: "transparent",
+        padding: "0.5rem 0",
+        fontSize: "0.8rem",
+        color: "var(--white-dim)",
+        position: "relative",
+      }}
+      onMouseEnter={(e) => {
+        e.currentTarget.style.color = "var(--white)";
+      }}
+      onMouseLeave={(e) => {
+        e.currentTarget.style.color = "var(--white-dim)";
+      }}
+    >
+      {children}
+    </button>
+  );
+
   return (
     <nav
       style={{
-        display: "flex",
-        justifyContent: "space-between",
-        alignItems: "center",
-        padding: "1rem 2rem",
-        borderBottom: "1px solid #ddd",
+        background: "var(--black)",
+        borderBottom: "1px solid var(--grey)",
+        width: "100%",
       }}
     >
-      <h2
-        style={{ margin: 0, cursor: "pointer" }}
-        onClick={() => navigate("/")}
+      <div
+        style={{
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+          padding: "1.5rem 4rem",
+          maxWidth: "1400px",
+          margin: "0 auto",
+        }}
       >
-        Local Sports League Manager
-      </h2>
+        {/* Logo */}
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: "0.75rem",
+            cursor: "pointer",
+          }}
+          onClick={() => navigate("/")}
+        >
+          <div
+            style={{
+              width: "8px",
+              height: "24px",
+              background: "var(--green)",
+            }}
+          />
+          <span
+            style={{
+              fontFamily: "'Bebas Neue', sans-serif",
+              fontSize: "1.5rem",
+              letterSpacing: "0.05em",
+            }}
+          >
+            LEAGUEHUB
+          </span>
+        </div>
 
-      <div style={{ display: "flex", gap: "1rem", alignItems: "center" }}>
-        <button onClick={() => navigate("/leagues")}>Browse Leagues</button>
+        {/* Nav Links */}
+        <div style={{ display: "flex", alignItems: "center", gap: "2.5rem" }}>
+          <NavLink onClick={() => navigate("/leagues")}>Leagues</NavLink>
 
-        {!isAuthenticated ? (
-          <>
-            <button onClick={() => navigate("/login")}>Login</button>
-            <button onClick={() => navigate("/signup")}>Sign Up</button>
-          </>
-        ) : (
-          <>
-            <div
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: "0.5rem",
-              }}
-            >
+          {!isAuthenticated ? (
+            <>
+              <NavLink onClick={() => navigate("/login")}>Login</NavLink>
+              <button
+                onClick={() => navigate("/signup")}
+                className="primary"
+                style={{ marginLeft: "0.5rem" }}
+              >
+                Sign Up
+              </button>
+            </>
+          ) : (
+            <>
+              <NavLink onClick={() => navigate("/dashboard")}>
+                Dashboard
+              </NavLink>
+
               <div
                 style={{
-                  width: 32,
-                  height: 32,
-                  borderRadius: "50%",
-                  background: "#007bff",
-                  color: "white",
                   display: "flex",
                   alignItems: "center",
-                  justifyContent: "center",
-                  fontWeight: "bold",
+                  gap: "1rem",
                 }}
               >
-                {user?.firstName?.charAt(0).toUpperCase()}
+                <div
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "0.625rem",
+                  }}
+                >
+                  <div
+                    style={{
+                      width: 32,
+                      height: 32,
+                      background: "var(--green)",
+                      color: "var(--black)",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      fontWeight: 700,
+                      fontSize: "0.875rem",
+                    }}
+                  >
+                    {user?.firstName?.charAt(0).toUpperCase()}
+                  </div>
+                  <span
+                    style={{
+                      fontSize: "0.875rem",
+                      fontWeight: 500,
+                    }}
+                  >
+                    {user?.firstName}
+                  </span>
+                </div>
+
+                <button
+                  onClick={handleLogout}
+                  style={{
+                    background: "transparent",
+                    padding: "0.5rem 0",
+                    fontSize: "0.8rem",
+                    color: "var(--white-muted)",
+                  }}
+                >
+                  Logout
+                </button>
               </div>
-
-              <span>{user?.firstName}</span>
-            </div>
-
-            <button onClick={() => navigate("/dashboard")}>Dashboard</button>
-
-            <button onClick={handleLogout}>Logout</button>
-          </>
-        )}
+            </>
+          )}
+        </div>
       </div>
     </nav>
   );

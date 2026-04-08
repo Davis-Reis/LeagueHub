@@ -25,7 +25,7 @@ const leagueMembershipSchema = new mongoose.Schema(
 
     status: {
       type: String,
-      enum: ["active", "invited", "suspended"],
+      enum: ["active", "suspended"],
       default: "active",
       index: true,
     },
