@@ -176,6 +176,22 @@ const DashboardPage = () => {
             <p style={{ color: "var(--white-dim)", marginTop: "0.25rem" }}>
               {dashboardSubtitle}
             </p>
+            {isPlayer && (
+              <div style={{ display: "flex", gap: "1rem", marginTop: "1.5rem" }}>
+                <button
+                  className="primary"
+                  onClick={() => navigate("/player-search")}
+                >
+                  Search Players
+                </button>
+                <button
+                  className="outline"
+                  onClick={() => navigate("/announcements")}
+                >
+                  View Announcements
+                </button>
+              </div>
+            )}
           </div>
 
           {isAdmin && (
@@ -525,6 +541,14 @@ const DashboardPage = () => {
                   ? "Teams you're assigned to as a coach"
                   : "Teams you're associated with"}
             </p>
+          </div>
+          <div style={{ display: "flex", gap: "1rem" }}>
+            <button
+              className="outline"
+              onClick={() => navigate("/player-search")}
+            >
+              Search Players
+            </button>
           </div>
         </div>
 
