@@ -21,13 +21,19 @@ const sanitizeUser = (userDoc) => {
 // POST /api/auth/signup
 const signup = async (req, res) => {
   // get the desired inputs
-  const { firstName, lastName, email, password } = req.body;
+  const { firstName, lastName, email, password, accountType } = req.body;
 
-  // checks and makes sure that fields aren't empty, if so return error
-  if (!firstName || !lastName || !email || !password) {
+  const validAccountTypes = ["admin", "coach", "player"];
+  if (!firstName || !lastName || !email || !password || !accountType) {
     return res.status(400).json({
       success: false,
       message: "Missing required fields. Please try again.",
+    });
+  }
+  if (!validAccountTypes.includes(accountType)) {
+    return res.status(400).json({
+      success: false,
+      message: "Invalid account type. Must be admin, coach, or player.",
     });
   }
 
@@ -59,6 +65,7 @@ const signup = async (req, res) => {
       lastName,
       email: normalizedEmail,
       password: encryptedPass,
+      accountType,
       isVerified: false,
       verificationToken,
       verificationTokenExpiration: Date.now() + 24 * 60 * 60 * 1000,
@@ -67,8 +74,12 @@ const signup = async (req, res) => {
     // save to database
     await newUser.save();
 
-    // send verification email
-    await sendVerificationEmail(newUser.email, verificationToken);
+    // send verification email (non-blocking — signup succeeds even if email fails)
+    try {
+      await sendVerificationEmail(newUser.email, verificationToken);
+    } catch (emailErr) {
+      console.error("Verification email failed (non-fatal):", emailErr.message);
+    }
 
     // give access to website
     generateTokenAndSetCookie(res, newUser._id);

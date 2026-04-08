@@ -20,6 +20,7 @@ const express = require("express");
 const { verifyToken } = require("../middlewares/verifyToken");
 const { requireVerified } = require("../middlewares/requireVerified");
 const { verifyLeagueRole } = require("../middlewares/verifyLeagueRole");
+const { verifyTeamCoach } = require("../middlewares/verifyTeamCoach");
 
 // Controller functions for team operations
 const {
@@ -82,7 +83,8 @@ router.post(
   "/:teamId/players",
   verifyToken,
   requireVerified,
-  verifyLeagueRole(["admin"]),
+  verifyLeagueRole(["admin", "coach"]),
+  verifyTeamCoach,
   addPlayerToTeam,
 );
 
@@ -91,7 +93,8 @@ router.put(
   "/:teamId/players/:playerId",
   verifyToken,
   requireVerified,
-  verifyLeagueRole(["admin"]),
+  verifyLeagueRole(["admin", "coach"]),
+  verifyTeamCoach,
   updatePlayer,
 );
 
@@ -100,7 +103,8 @@ router.delete(
   "/:teamId/players/:playerId",
   verifyToken,
   requireVerified,
-  verifyLeagueRole(["admin"]),
+  verifyLeagueRole(["admin", "coach"]),
+  verifyTeamCoach,
   removePlayerFromTeam,
 );
 

@@ -10,10 +10,18 @@ const createInvite = async (req, res) => {
   const { leagueId } = req.params;
   const { email, role, teamId, playerId } = req.body;
 
-  if (!email || !role || !teamId || !playerId) {
+  if (!email || !role) {
     return res.status(400).json({
       success: false,
-      message: "Email, role, teamId, and playerId are required.",
+      message: "Email and role are required.",
+    });
+  }
+
+  const isPlayerInvite = role === "player";
+  if (isPlayerInvite && (!teamId || !playerId)) {
+    return res.status(400).json({
+      success: false,
+      message: "teamId and playerId are required for player invites.",
     });
   }
 
@@ -21,7 +29,6 @@ const createInvite = async (req, res) => {
   session.startTransaction();
 
   try {
-    // check if requester has permission
     const membership = await LeagueMembership.findOne({
       league: leagueId,
       user: req.userId,
@@ -31,47 +38,74 @@ const createInvite = async (req, res) => {
     if (!membership || !["admin", "coach"].includes(membership.role)) {
       await session.abortTransaction();
       session.endSession();
-
       return res.status(403).json({
         success: false,
         message: "You do not have permission to send invites.",
       });
     }
 
+    if (membership.role === "coach" && role !== "player") {
+      await session.abortTransaction();
+      session.endSession();
+      return res.status(403).json({
+        success: false,
+        message: "Coaches can only invite players.",
+      });
+    }
+
     const normalizedEmail = email.toLowerCase().trim();
 
-    const team = await Team.findById(teamId).session(session);
+    let team = null;
+    let player = null;
 
-    if (!team || !team.isActive) {
-      await session.abortTransaction();
-      session.endSession();
+    if (isPlayerInvite) {
+      team = await Team.findById(teamId).session(session);
+      if (!team || !team.isActive) {
+        await session.abortTransaction();
+        session.endSession();
+        return res
+          .status(404)
+          .json({ success: false, message: "Team not found." });
+      }
 
-      return res.status(404).json({
-        success: false,
-        message: "Team not found.",
-      });
-    }
+      if (team.league.toString() !== leagueId) {
+        await session.abortTransaction();
+        session.endSession();
+        return res.status(400).json({
+          success: false,
+          message: "Team does not belong to this league.",
+        });
+      }
 
-    const player = team.players.id(playerId);
+      if (
+        membership.role === "coach" &&
+        (!team.coachUserId || team.coachUserId.toString() !== req.userId)
+      ) {
+        await session.abortTransaction();
+        session.endSession();
+        return res.status(403).json({
+          success: false,
+          message: "You can only invite players to teams you are assigned to.",
+        });
+      }
 
-    if (!player) {
-      await session.abortTransaction();
-      session.endSession();
+      player = team.players.id(playerId);
+      if (!player) {
+        await session.abortTransaction();
+        session.endSession();
+        return res
+          .status(404)
+          .json({ success: false, message: "Player not found." });
+      }
 
-      return res.status(404).json({
-        success: false,
-        message: " Player not found.",
-      });
-    }
-
-    if (player.email !== normalizedEmail) {
-      await session.abortTransaction();
-      session.endSession();
-
-      return res.status(400).json({
-        success: false,
-        message: "Invite email must match the player's email.",
-      });
+      if (player.email !== normalizedEmail) {
+        await session.abortTransaction();
+        session.endSession();
+        return res.status(400).json({
+          success: false,
+          message: "Invite email must match the player's email.",
+        });
+      }
     }
 
     const existingPendingInvite = await LeagueInvite.findOne({
@@ -89,10 +123,9 @@ const createInvite = async (req, res) => {
       });
     }
 
-    // check if user already exists AND is already in league
-    const existingUser = await User.findOne({ email: normalizedEmail }).session(
-      session,
-    );
+    const existingUser = await User.findOne({
+      email: normalizedEmail,
+    }).session(session);
 
     if (existingUser) {
       const existingMembership = await LeagueMembership.findOne({
@@ -103,7 +136,6 @@ const createInvite = async (req, res) => {
       if (existingMembership) {
         await session.abortTransaction();
         session.endSession();
-
         return res.status(400).json({
           success: false,
           message: "User is already a member of this league.",
@@ -111,54 +143,58 @@ const createInvite = async (req, res) => {
       }
     }
 
-    // generate token
     const rawToken = crypto.randomBytes(32).toString("hex");
     const tokenHash = crypto
       .createHash("sha256")
       .update(rawToken)
       .digest("hex");
 
-    const expiresAt = new Date(Date.now() + 1000 * 60 * 60 * 24); // 24h
+    const expiresAt = new Date(Date.now() + 1000 * 60 * 60 * 24);
 
-    // create invite
-    const invite = await LeagueInvite.create(
-      [
-        {
-          league: leagueId,
-          team: teamId,
-          playerId,
-          email: normalizedEmail,
-          role,
-          invitedBy: req.userId,
-          tokenHash,
-          expiresAt,
-        },
-      ],
-      { session },
-    );
+    const inviteData = {
+      league: leagueId,
+      email: normalizedEmail,
+      role,
+      invitedBy: req.userId,
+      tokenHash,
+      expiresAt,
+    };
 
-    player.leagueInvite = invite[0]._id;
-    player.inviteStatus = "pending";
+    if (isPlayerInvite) {
+      inviteData.team = teamId;
+      inviteData.playerId = playerId;
+    }
 
-    await team.save({ session });
+    const invite = await LeagueInvite.create([inviteData], { session });
 
-    // create frontend link
+    if (isPlayerInvite && player && team) {
+      player.leagueInvite = invite[0]._id;
+      player.inviteStatus = "pending";
+      await team.save({ session });
+    }
+
     const inviteLink = `${process.env.CLIENT_URL}/invite/accept?token=${rawToken}`;
 
     await session.commitTransaction();
     session.endSession();
 
-    // send email
     try {
       await sendLeagueInviteEmail(normalizedEmail, inviteLink, role);
     } catch (error) {
       console.error("invite saved but email failed:", error);
     }
 
+    console.log(`\n========== INVITE LINK ==========`);
+    console.log(`Email: ${normalizedEmail}`);
+    console.log(`Role:  ${role}`);
+    console.log(`Link:  ${inviteLink}`);
+    console.log(`=================================\n`);
+
     return res.status(201).json({
       success: true,
       message: "Invite created successfully.",
       inviteId: invite[0]._id,
+      inviteLink,
     });
   } catch (error) {
     await session.abortTransaction();

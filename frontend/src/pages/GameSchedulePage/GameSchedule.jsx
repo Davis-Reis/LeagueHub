@@ -64,6 +64,7 @@ const GameSchedule = () => {
   // Local state
   const [league, setLeague] = useState(null);
   const [selectedWeek, setSelectedWeek] = useState(null);
+  const [filterMode, setFilterMode] = useState("all"); // "all" | "next14" | week number
   const [editingGame, setEditingGame] = useState(null);
   const [editingScheduleGame, setEditingScheduleGame] = useState(null);
 
@@ -459,47 +460,36 @@ const GameSchedule = () => {
             flexWrap: "wrap",
           }}
         >
-          <button
-            onClick={() => setSelectedWeek(null)}
-            style={{
-              padding: "0.5rem 1rem",
-              background:
-                selectedWeek === null ? "var(--green)" : "transparent",
-              border: `1px solid ${selectedWeek === null ? "var(--green)" : "var(--grey)"}`,
-              color:
-                selectedWeek === null ? "var(--black)" : "var(--white-dim)",
-              cursor: "pointer",
-              fontWeight: 600,
-              fontSize: "0.875rem",
-              transition: "all 0.15s",
-            }}
-          >
-            All
-          </button>
-          {weeks.map((week) => (
-            <button
-              key={week}
-              onClick={() => setSelectedWeek(parseInt(week))}
-              style={{
-                padding: "0.5rem 1rem",
-                background:
-                  selectedWeek === parseInt(week)
-                    ? "var(--green)"
-                    : "transparent",
-                border: `1px solid ${selectedWeek === parseInt(week) ? "var(--green)" : "var(--grey)"}`,
-                color:
-                  selectedWeek === parseInt(week)
-                    ? "var(--black)"
-                    : "var(--white-dim)",
-                cursor: "pointer",
-                fontWeight: 600,
-                fontSize: "0.875rem",
-                transition: "all 0.15s",
-              }}
-            >
-              {scheduleLabel} {week}
-            </button>
-          ))}
+          {[
+            { key: "all", label: "All" },
+            { key: "next14", label: "Next 14 Days" },
+            ...weeks.map((w) => ({ key: parseInt(w), label: `${scheduleLabel} ${w}` })),
+          ].map((tab) => {
+            const isActive =
+              filterMode === tab.key ||
+              (filterMode === "all" && tab.key === "all");
+            return (
+              <button
+                key={tab.key}
+                onClick={() => {
+                  setFilterMode(tab.key);
+                  setSelectedWeek(typeof tab.key === "number" ? tab.key : null);
+                }}
+                style={{
+                  padding: "0.5rem 1rem",
+                  background: isActive ? "var(--green)" : "transparent",
+                  border: `1px solid ${isActive ? "var(--green)" : "var(--grey)"}`,
+                  color: isActive ? "var(--black)" : "var(--white-dim)",
+                  cursor: "pointer",
+                  fontWeight: 600,
+                  fontSize: "0.875rem",
+                  transition: "all 0.15s",
+                }}
+              >
+                {tab.label}
+              </button>
+            );
+          })}
         </div>
 
         {/* Empty State */}
@@ -542,10 +532,21 @@ const GameSchedule = () => {
             style={{ display: "flex", flexDirection: "column", gap: "2rem" }}
           >
             {weeks
-              .filter(
-                (week) =>
-                  selectedWeek === null || parseInt(week) === selectedWeek,
-              )
+              .filter((week) => {
+                if (filterMode === "next14") {
+                  const now = new Date();
+                  const in14 = new Date();
+                  in14.setDate(now.getDate() + 14);
+                  return gamesByWeek[week].some((g) => {
+                    if (!g.gameDate) return false;
+                    const d = new Date(g.gameDate);
+                    return d >= now && d <= in14;
+                  });
+                }
+                return (
+                  selectedWeek === null || parseInt(week) === selectedWeek
+                );
+              })
               .map((week) => (
                 <div
                   key={week}

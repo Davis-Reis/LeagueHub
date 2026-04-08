@@ -10,6 +10,7 @@ const teamRouter = require("../routes/teams.route");
 const gameRouter = require("../routes/games.route");
 const leagueInviteRouter = require("../routes/leagueInvite.route");
 const announcementRouter = require("../routes/announcements.route");
+const attendanceRouter = require("../routes/attendance.route");
 
 // server constants
 const app = express();
@@ -34,6 +35,7 @@ app.use("/api/teams", teamRouter);
 app.use("/api/games", gameRouter);
 app.use("/api/announcements", announcementRouter);
 app.use("/api", leagueInviteRouter);
+app.use("/api/attendance", attendanceRouter);
 
 connectDB = async () => {
   try {

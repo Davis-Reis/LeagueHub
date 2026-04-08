@@ -42,15 +42,19 @@ const TeamStats = ({ team, onOpenAssignCoach }) => {
           background: "var(--charcoal)",
           border: "1px solid var(--grey)",
           padding: "1.5rem",
-          cursor: "pointer",
+          cursor: onOpenAssignCoach ? "pointer" : "default",
           transition: "border-color 0.15s",
         }}
-        onClick={onOpenAssignCoach}
-        onMouseEnter={(e) =>
-          (e.currentTarget.style.borderColor = "var(--green)")
+        onClick={onOpenAssignCoach || undefined}
+        onMouseEnter={
+          onOpenAssignCoach
+            ? (e) => (e.currentTarget.style.borderColor = "var(--green)")
+            : undefined
         }
-        onMouseLeave={(e) =>
-          (e.currentTarget.style.borderColor = "var(--grey)")
+        onMouseLeave={
+          onOpenAssignCoach
+            ? (e) => (e.currentTarget.style.borderColor = "var(--grey)")
+            : undefined
         }
       >
         <div
@@ -66,9 +70,11 @@ const TeamStats = ({ team, onOpenAssignCoach }) => {
           }}
         >
           Coach
-          <span style={{ fontSize: "0.65rem", color: "var(--green)" }}>
-            Click to edit
-          </span>
+          {onOpenAssignCoach && (
+            <span style={{ fontSize: "0.65rem", color: "var(--green)" }}>
+              Click to edit
+            </span>
+          )}
         </div>
         <div
           style={{

@@ -11,12 +11,11 @@ const { verifyLeagueRole } = require("../middlewares/verifyLeagueRole");
 
 const router = express.Router();
 
-// create invite (admin only)
 router.post(
   "/leagues/:leagueId/invites",
   verifyToken,
   requireVerified,
-  verifyLeagueRole(["admin"]),
+  verifyLeagueRole(["admin", "coach"]),
   createInvite,
 );
 

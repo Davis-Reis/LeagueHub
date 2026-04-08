@@ -135,14 +135,34 @@ const Navbar = () => {
                   >
                     {user?.firstName?.charAt(0).toUpperCase()}
                   </div>
-                  <span
-                    style={{
-                      fontSize: "0.875rem",
-                      fontWeight: 500,
-                    }}
-                  >
-                    {user?.firstName}
-                  </span>
+                  <div style={{ display: "flex", flexDirection: "column" }}>
+                    <span
+                      style={{
+                        fontSize: "0.875rem",
+                        fontWeight: 500,
+                        lineHeight: 1.2,
+                      }}
+                    >
+                      {user?.firstName}
+                    </span>
+                    {user?.accountType && (
+                      <span
+                        style={{
+                          fontSize: "0.6rem",
+                          textTransform: "uppercase",
+                          letterSpacing: "0.08em",
+                          color: user.accountType === "admin"
+                            ? "var(--green)"
+                            : user.accountType === "coach"
+                              ? "#3b82f6"
+                              : "#a855f7",
+                          lineHeight: 1.2,
+                        }}
+                      >
+                        {user.accountType}
+                      </span>
+                    )}
+                  </div>
                 </div>
 
                 <button

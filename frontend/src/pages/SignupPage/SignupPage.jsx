@@ -14,6 +14,7 @@ const SignupPage = () => {
     lastName: "",
     email: "",
     password: "",
+    accountType: "",
   });
 
   const handleSignup = async (e) => {
@@ -189,7 +190,7 @@ const SignupPage = () => {
             />
           </div>
 
-          <div style={{ marginBottom: "1.5rem" }}>
+          <div style={{ marginBottom: "1rem" }}>
             <label
               style={{
                 display: "block",
@@ -210,6 +211,57 @@ const SignupPage = () => {
               required
               style={{ width: "100%" }}
             />
+          </div>
+
+          <div style={{ marginBottom: "1.5rem" }}>
+            <label
+              style={{
+                display: "block",
+                fontSize: "0.75rem",
+                textTransform: "uppercase",
+                letterSpacing: "0.1em",
+                color: "var(--white-muted)",
+                marginBottom: "0.75rem",
+              }}
+            >
+              I am a...
+            </label>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: "0.75rem" }}>
+              {[
+                { value: "admin", label: "League Admin", desc: "Create & manage leagues" },
+                { value: "coach", label: "Coach", desc: "Manage teams & rosters" },
+                { value: "player", label: "Player", desc: "View stats & schedules" },
+              ].map((opt) => (
+                <div
+                  key={opt.value}
+                  onClick={() => setForm({ ...form, accountType: opt.value })}
+                  style={{
+                    padding: "1rem 0.75rem",
+                    border: form.accountType === opt.value
+                      ? "2px solid var(--green)"
+                      : "1px solid var(--grey)",
+                    background: form.accountType === opt.value
+                      ? "rgba(0, 255, 135, 0.08)"
+                      : "var(--charcoal)",
+                    cursor: "pointer",
+                    textAlign: "center",
+                    transition: "all 0.15s",
+                  }}
+                >
+                  <div style={{
+                    fontWeight: 600,
+                    fontSize: "0.85rem",
+                    marginBottom: "0.25rem",
+                    color: form.accountType === opt.value ? "var(--green)" : "var(--white)",
+                  }}>
+                    {opt.label}
+                  </div>
+                  <div style={{ fontSize: "0.7rem", color: "var(--white-muted)" }}>
+                    {opt.desc}
+                  </div>
+                </div>
+              ))}
+            </div>
           </div>
 
           {error && (

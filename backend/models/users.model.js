@@ -22,6 +22,14 @@ const userSchema = new mongoose.Schema(
       index: true,
     },
 
+    accountType: {
+      type: String,
+      enum: ["admin", "coach", "player"],
+      required: true,
+      default: "player",
+      index: true,
+    },
+
     phone: { type: String, trim: true },
     avatarUrl: { type: String, trim: true },
 

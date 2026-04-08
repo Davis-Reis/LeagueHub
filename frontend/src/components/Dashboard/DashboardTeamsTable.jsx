@@ -56,140 +56,148 @@ const DashboardTeamsTable = ({ teams, onLeaveTeam }) => {
       <table style={{ width: "100%", borderCollapse: "collapse" }}>
         <thead>
           <tr>
-            <th
-              style={{
-                textAlign: "left",
-                padding: "1rem 1.25rem",
-                fontSize: "0.7rem",
-                textTransform: "uppercase",
-                letterSpacing: "0.1em",
-                color: "var(--white-muted)",
-                borderBottom: "1px solid var(--grey)",
-                fontWeight: 500,
-              }}
-            >
-              Team Name
-            </th>
-            <th
-              style={{
-                textAlign: "left",
-                padding: "1rem 1.25rem",
-                fontSize: "0.7rem",
-                textTransform: "uppercase",
-                letterSpacing: "0.1em",
-                color: "var(--white-muted)",
-                borderBottom: "1px solid var(--grey)",
-                fontWeight: 500,
-              }}
-            >
-              League
-            </th>
-            <th
-              style={{
-                textAlign: "left",
-                padding: "1rem 1.25rem",
-                fontSize: "0.7rem",
-                textTransform: "uppercase",
-                letterSpacing: "0.1em",
-                color: "var(--white-muted)",
-                borderBottom: "1px solid var(--grey)",
-                fontWeight: 500,
-              }}
-            >
-              Sport
-            </th>
-            <th
-              style={{
-                width: "50px",
-                borderBottom: "1px solid var(--grey)",
-              }}
-            ></th>
+            {["Team Name", "League", "Sport", "Role", ""].map((h) => (
+              <th
+                key={h}
+                style={{
+                  textAlign: "left",
+                  padding: "1rem 1.25rem",
+                  fontSize: "0.7rem",
+                  textTransform: "uppercase",
+                  letterSpacing: "0.1em",
+                  color: "var(--white-muted)",
+                  borderBottom: "1px solid var(--grey)",
+                  fontWeight: 500,
+                  ...(h === "" ? { width: "50px" } : {}),
+                }}
+              >
+                {h}
+              </th>
+            ))}
           </tr>
         </thead>
 
         <tbody>
-          {teams.map((team) => (
-            <tr
-              key={team._id}
-              style={{
-                transition: "background 0.15s",
-                cursor: "pointer",
-              }}
-              onMouseEnter={(e) =>
-                (e.currentTarget.style.background = "var(--slate)")
-              }
-              onMouseLeave={(e) =>
-                (e.currentTarget.style.background = "transparent")
-              }
-              onClick={() => navigate(`/teams/${team._id}`)}
-            >
-              <td
-                style={{
-                  padding: "1rem 1.25rem",
-                  borderBottom: "1px solid var(--grey)",
-                  color: "var(--white)",
-                  fontWeight: 500,
-                }}
-              >
-                {team.name}
-              </td>
+          {teams.map((team) => {
+            const leagueId = team.league?._id;
+            const teamUrl = leagueId
+              ? `/dashboard/league/${leagueId}/team/${team._id}`
+              : `/teams/${team._id}`;
+            const role = team.myRole || "player";
 
-              <td
+            return (
+              <tr
+                key={team._id}
                 style={{
-                  padding: "1rem 1.25rem",
-                  borderBottom: "1px solid var(--grey)",
-                  color: "var(--white-dim)",
+                  transition: "background 0.15s",
+                  cursor: "pointer",
                 }}
+                onMouseEnter={(e) =>
+                  (e.currentTarget.style.background = "var(--slate)")
+                }
+                onMouseLeave={(e) =>
+                  (e.currentTarget.style.background = "transparent")
+                }
+                onClick={() => navigate(teamUrl)}
               >
-                {team.league?.name || "—"}
-              </td>
-
-              <td
-                style={{
-                  padding: "1rem 1.25rem",
-                  borderBottom: "1px solid var(--grey)",
-                  color: "var(--green)",
-                  fontWeight: 600,
-                }}
-              >
-                {team.league?.sportType || "—"}
-              </td>
-
-              <td
-                style={{
-                  padding: "1rem 0.5rem",
-                  borderBottom: "1px solid var(--grey)",
-                }}
-              >
-                <button
-                  data-menu-button
-                  ref={(el) => (buttonRefs.current[team._id] = el)}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    handleMenuToggle(team);
-                  }}
+                <td
                   style={{
-                    background: "transparent",
-                    border: "none",
-                    color: "var(--white-muted)",
-                    fontSize: "1.25rem",
-                    cursor: "pointer",
-                    padding: "0.25rem 0.5rem",
-                    lineHeight: 1,
-                    transition: "color 0.15s",
+                    padding: "1rem 1.25rem",
+                    borderBottom: "1px solid var(--grey)",
+                    color: "var(--white)",
+                    fontWeight: 500,
                   }}
-                  onMouseEnter={(e) =>
-                    (e.currentTarget.style.color = "var(--white)")
-                  }
-                  onMouseLeave={(e) =>
-                    (e.currentTarget.style.color = "var(--white-muted)")
-                  }
                 >
-                  ⋮
-                </button>
-              </td>
-            </tr>
-          ))}
+                  {team.name}
+                </td>
+
+                <td
+                  style={{
+                    padding: "1rem 1.25rem",
+                    borderBottom: "1px solid var(--grey)",
+                    color: "var(--white-dim)",
+                  }}
+                >
+                  {team.league?.name || "—"}
+                </td>
+
+                <td
+                  style={{
+                    padding: "1rem 1.25rem",
+                    borderBottom: "1px solid var(--grey)",
+                    color: "var(--green)",
+                    fontWeight: 600,
+                  }}
+                >
+                  {team.league?.sportType || "—"}
+                </td>
+
+                <td
+                  style={{
+                    padding: "1rem 1.25rem",
+                    borderBottom: "1px solid var(--grey)",
+                  }}
+                >
+                  <span
+                    style={{
+                      display: "inline-block",
+                      padding: "0.2rem 0.6rem",
+                      fontSize: "0.7rem",
+                      textTransform: "uppercase",
+                      letterSpacing: "0.06em",
+                      fontWeight: 600,
+                      background:
+                        role === "coach"
+                          ? "rgba(59,130,246,0.15)"
+                          : "rgba(168,85,247,0.15)",
+                      color: role === "coach" ? "#3b82f6" : "#a855f7",
+                      border: `1px solid ${
+                        role === "coach"
+                          ? "rgba(59,130,246,0.3)"
+                          : "rgba(168,85,247,0.3)"
+                      }`,
+                    }}
+                  >
+                    {role}
+                  </span>
+                </td>
+
+                <td
+                  style={{
+                    padding: "1rem 0.5rem",
+                    borderBottom: "1px solid var(--grey)",
+                  }}
+                >
+                  <button
+                    data-menu-button
+                    ref={(el) => (buttonRefs.current[team._id] = el)}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleMenuToggle(team);
+                    }}
+                    style={{
+                      background: "transparent",
+                      border: "none",
+                      color: "var(--white-muted)",
+                      fontSize: "1.25rem",
+                      cursor: "pointer",
+                      padding: "0.25rem 0.5rem",
+                      lineHeight: 1,
+                      transition: "color 0.15s",
+                    }}
+                    onMouseEnter={(e) =>
+                      (e.currentTarget.style.color = "var(--white)")
+                    }
+                    onMouseLeave={(e) =>
+                      (e.currentTarget.style.color = "var(--white-muted)")
+                    }
+                  >
+                    ⋮
+                  </button>
+                </td>
+              </tr>
+            );
+          })}
         </tbody>
       </table>
 
@@ -221,28 +229,34 @@ const DashboardTeamsTable = ({ teams, onLeaveTeam }) => {
                 e.currentTarget.style.color = "var(--white-dim)";
               }}
               onClick={() => {
-                navigate(`/teams/${openMenu.team._id}`);
+                const lid = openMenu.team.league?._id;
+                const url = lid
+                  ? `/dashboard/league/${lid}/team/${openMenu.team._id}`
+                  : `/teams/${openMenu.team._id}`;
+                navigate(url);
                 setOpenMenu(null);
               }}
             >
               Open
             </button>
 
-            <button
-              style={{ ...menuBtnStyle, color: "#ef4444" }}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.background = "rgba(239, 68, 68, 0.1)";
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.background = "none";
-              }}
-              onClick={() => {
-                onLeaveTeam(openMenu.team);
-                setOpenMenu(null);
-              }}
-            >
-              Leave Team
-            </button>
+            {openMenu.team.myRole === "player" && (
+              <button
+                style={{ ...menuBtnStyle, color: "#ef4444" }}
+                onMouseEnter={(e) => {
+                  e.currentTarget.style.background = "rgba(239, 68, 68, 0.1)";
+                }}
+                onMouseLeave={(e) => {
+                  e.currentTarget.style.background = "none";
+                }}
+                onClick={() => {
+                  onLeaveTeam(openMenu.team);
+                  setOpenMenu(null);
+                }}
+              >
+                Leave Team
+              </button>
+            )}
           </div>,
           document.body,
         )}

@@ -18,6 +18,7 @@ import {
   deleteLeagueRequest,
   adminLeaguesRequest,
   generateLeagueScheduleRequest,
+  getMyLeaguesRequest,
 } from "../apis/league.api";
 
 export const useLeagueStore = create((set) => ({
@@ -178,6 +179,17 @@ export const useLeagueStore = create((set) => ({
       generatedSchedule: null,
       schedulePreview: [],
     }),
+
+  getMyLeagues: async (role) => {
+    set({ error: null });
+    try {
+      const response = await getMyLeaguesRequest(role);
+      return response.data.leagues || [];
+    } catch (error) {
+      set({ error: "Failed to fetch leagues" });
+      return [];
+    }
+  },
 
   clearError: () => set({ error: null }),
 }));
