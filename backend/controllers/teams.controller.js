@@ -120,7 +120,7 @@ const addTeam = async (req, res) => {
  */
 const addPlayerToTeam = async (req, res) => {
   const { teamId } = req.params;
-  const { name, jerseyNumber, email, phone } = req.body;
+  const { name, jerseyNumber, email, phone, position } = req.body;
 
   // Validate the team ID format
   if (!isValidObjectId(teamId)) {
@@ -179,6 +179,7 @@ const addPlayerToTeam = async (req, res) => {
       jerseyNumber: jerseyNum,
       email: normalizedEmail,
       phone: trimmedPhone,
+      position: position ? position.trim() : "Unassigned",
       inviteStatus: normalizedEmail ? "ready" : "none",
       leagueInvite: null,
       linkedUser: null,
@@ -490,7 +491,7 @@ const removePlayerFromTeam = async (req, res) => {
  */
 const updatePlayer = async (req, res) => {
   const { teamId, playerId } = req.params;
-  const { name, jerseyNumber, email, phone } = req.body;
+  const { name, jerseyNumber, email, phone, position, goals, assists } = req.body;
 
   // Validate both IDs
   if (!isValidObjectId(teamId)) {
@@ -570,6 +571,16 @@ const updatePlayer = async (req, res) => {
 
     if (phone !== undefined) {
       player.phone = phone ? phone.trim() : "";
+    }
+
+    if (position !== undefined) {
+      player.position = position.trim();
+    }
+    if (goals !== undefined) {
+      player.goals = Number(goals);
+    }
+    if (assists !== undefined) {
+      player.assists = Number(assists);
     }
 
     await team.save();
@@ -700,6 +711,61 @@ const leaveTeam = async (req, res) => {
   }
 };
 
+const searchPlayers = async (req, res) => {
+  try {
+    const { league, club, position } = req.query;
+
+    let query = { isActive: true };
+    if (league) query.league = league;
+    if (club) query._id = club;
+
+    const teams = await Team.find(query).populate("league", "name sportType");
+
+    let matchedPlayers = [];
+
+    teams.forEach((team) => {
+      team.players.forEach((player) => {
+        if (position) {
+          if (player.position?.toLowerCase() !== position.trim().toLowerCase()) {
+            return;
+          }
+        }
+        
+        matchedPlayers.push({
+          _id: player._id,
+          name: player.name,
+          jerseyNumber: player.jerseyNumber,
+          position: player.position,
+          goals: player.goals,
+          assists: player.assists,
+          email: player.email,
+          phone: player.phone,
+          club: {
+            _id: team._id,
+            name: team.name,
+          },
+          league: {
+            _id: team.league?._id,
+            name: team.league?.name,
+            sportType: team.league?.sportType,
+          }
+        });
+      });
+    });
+
+    return res.status(200).json({
+      success: true,
+      players: matchedPlayers,
+    });
+  } catch (error) {
+    return res.status(500).json({
+      success: false,
+      message: "Server error! Please try again.",
+      error: error.message,
+    });
+  }
+};
+
 // Export all controller functions for use in routes
 module.exports = {
   addTeam,
@@ -712,4 +778,5 @@ module.exports = {
   updatePlayer,
   getMyTeams,
   leaveTeam,
+  searchPlayers,
 };

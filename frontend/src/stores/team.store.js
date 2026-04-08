@@ -24,6 +24,7 @@ import {
   removePlayerRequest,
   getMyTeamsRequest,
   leaveTeamRequest,
+  searchPlayersRequest,
 } from "../apis/team.api";
 
 /**
@@ -34,6 +35,7 @@ export const useTeamStore = create((set) => ({
   // ============ STATE ============
   teams: [], // Array of team objects for the current league
   myTeams: [], // teams the logged-in users belongs to
+  searchedPlayers: [], // Results from the player search page
   error: null, // Error message if any operation fails
   isLoading: false, // Loading state for async operations
 
@@ -328,6 +330,19 @@ export const useTeamStore = create((set) => ({
         isLoading: false,
       });
 
+      throw new Error(message);
+    }
+  },
+
+  searchPlayers: async (params) => {
+    set({ error: null, isLoading: true });
+    try {
+      const response = await searchPlayersRequest(params);
+      set({ searchedPlayers: response.data.players, isLoading: false });
+      return response.data;
+    } catch (error) {
+      const message = error.response?.data?.message || "Failed to search players";
+      set({ searchedPlayers: [], error: message, isLoading: false });
       throw new Error(message);
     }
   },

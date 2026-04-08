@@ -46,6 +46,22 @@ const playerSchema = new mongoose.Schema(
       default: "",
     },
 
+    position: {
+      type: String,
+      trim: true,
+      default: "Unassigned",
+    },
+
+    goals: {
+      type: Number,
+      default: 0,
+    },
+
+    assists: {
+      type: Number,
+      default: 0,
+    },
+
     phone: {
       type: String,
       trim: true,

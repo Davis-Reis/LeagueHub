@@ -42,3 +42,12 @@ export const getMyTeamsRequest = () => API.get("teams/my-teams");
 
 // Leave a team (current user)
 export const leaveTeamRequest = (teamId) => API.delete(`teams/${teamId}/leave`);
+
+// Search for players across leagues and clubs
+export const searchPlayersRequest = (params) => {
+  const query = new URLSearchParams();
+  if (params.league) query.append("league", params.league);
+  if (params.club) query.append("club", params.club);
+  if (params.position) query.append("position", params.position);
+  return API.get(`teams/search-players?${query.toString()}`);
+};

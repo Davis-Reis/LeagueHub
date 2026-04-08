@@ -33,9 +33,13 @@ const {
   updatePlayer,
   getMyTeams,
   leaveTeam,
+  searchPlayers,
 } = require("../controllers/teams.controller");
 
 const router = express.Router();
+
+// Search for players across teams/leagues
+router.get("/search-players", verifyToken, requireVerified, searchPlayers);
 
 //Add a new team to a league
 router.post(

@@ -83,6 +83,7 @@ const Navbar = () => {
         {/* Nav Links */}
         <div style={{ display: "flex", alignItems: "center", gap: "2.5rem" }}>
           <NavLink onClick={() => navigate("/leagues")}>Leagues</NavLink>
+          <NavLink onClick={() => navigate("/player-search")}>Search Players</NavLink>
 
           {!isAuthenticated ? (
             <>

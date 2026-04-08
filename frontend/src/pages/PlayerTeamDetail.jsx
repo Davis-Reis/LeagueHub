@@ -341,7 +341,7 @@ const PlayerTeamDetail = () => {
             { label: "Players", value: team.players?.length || 0 },
             { label: "League", value: team.league?.name || "—" },
             { label: "Sport", value: team.league?.sportType || "—" },
-            { label: "Coach", value: team.coach?.name || "Not Assigned" },
+            { label: "Coach", value: team.coach || "Not Assigned" },
           ].map((item, i) => (
             <div
               key={i}
