@@ -135,9 +135,9 @@ const TeamSettingsModal = ({
             </div>
             <div>
               <div style={{ fontWeight: 600, marginBottom: "0.25rem" }}>
-                Delete Team
+                Archive Team
               </div>
-              <div style={subTextStyle}>Permanently remove this team</div>
+              <div style={subTextStyle}>Hide this team from active views</div>
             </div>
           </button>
         </div>

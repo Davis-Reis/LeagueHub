@@ -2,6 +2,7 @@ const express = require("express");
 const { verifyToken } = require("../middlewares/verifyToken");
 const { requireVerified } = require("../middlewares/requireVerified");
 const { verifyLeagueRole } = require("../middlewares/verifyLeagueRole");
+const { verifyTeamCoach } = require("../middlewares/verifyTeamCoach");
 
 const {
   createAnnouncement,
@@ -16,6 +17,7 @@ router.post(
   verifyToken,
   requireVerified,
   verifyLeagueRole(["admin", "coach"]),
+  verifyTeamCoach,
   createAnnouncement,
 );
 

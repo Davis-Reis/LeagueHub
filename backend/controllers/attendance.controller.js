@@ -26,6 +26,24 @@ const saveAttendance = async (req, res) => {
       return res.status(404).json({ success: false, message: "Team not found." });
     }
 
+    if (team.league.toString() !== game.league.toString()) {
+      return res.status(400).json({
+        success: false,
+        message: "Team does not belong to this game's league.",
+      });
+    }
+
+    // Admins can manage any team; coaches can only manage their assigned team.
+    if (
+      req.membership?.role === "coach" &&
+      (!team.coachUserId || team.coachUserId.toString() !== req.userId)
+    ) {
+      return res.status(403).json({
+        success: false,
+        message: "You are not the assigned coach for this team.",
+      });
+    }
+
     const ops = records.map((r) => ({
       updateOne: {
         filter: { game: gameId, team: teamId, player: r.playerId },

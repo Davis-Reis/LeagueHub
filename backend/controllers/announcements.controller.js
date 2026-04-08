@@ -1,6 +1,7 @@
 const { isValidObjectId } = require("mongoose");
 const Announcement = require("../models/announcement.model");
 const Team = require("../models/teams.model");
+const LeagueMembership = require("../models/leagueMembership.model");
 
 const createAnnouncement = async (req, res) => {
   try {
@@ -83,6 +84,31 @@ const deleteAnnouncement = async (req, res) => {
     const announcement = await Announcement.findById(announcementId);
     if (!announcement) {
       return res.status(404).json({ success: false, message: "Announcement not found." });
+    }
+
+    const team = await Team.findById(announcement.team).select("league coachUserId");
+    if (!team) {
+      return res.status(404).json({ success: false, message: "Team not found." });
+    }
+
+    const membership = await LeagueMembership.findOne({
+      league: team.league,
+      user: req.userId,
+      status: "active",
+    }).select("role");
+
+    if (!membership || !["admin", "coach"].includes(membership.role)) {
+      return res.status(403).json({ success: false, message: "Forbidden." });
+    }
+
+    if (
+      membership.role === "coach" &&
+      (!team.coachUserId || team.coachUserId.toString() !== req.userId)
+    ) {
+      return res.status(403).json({
+        success: false,
+        message: "Only the assigned coach can delete this team's announcements.",
+      });
     }
 
     await Announcement.findByIdAndDelete(announcementId);

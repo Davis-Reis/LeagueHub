@@ -44,6 +44,15 @@ const createInvite = async (req, res) => {
       });
     }
 
+    if (membership.role === "coach" && role !== "player") {
+      await session.abortTransaction();
+      session.endSession();
+      return res.status(403).json({
+        success: false,
+        message: "Coaches can only invite players.",
+      });
+    }
+
     const normalizedEmail = email.toLowerCase().trim();
 
     let team = null;
@@ -57,6 +66,27 @@ const createInvite = async (req, res) => {
         return res
           .status(404)
           .json({ success: false, message: "Team not found." });
+      }
+
+      if (team.league.toString() !== leagueId) {
+        await session.abortTransaction();
+        session.endSession();
+        return res.status(400).json({
+          success: false,
+          message: "Team does not belong to this league.",
+        });
+      }
+
+      if (
+        membership.role === "coach" &&
+        (!team.coachUserId || team.coachUserId.toString() !== req.userId)
+      ) {
+        await session.abortTransaction();
+        session.endSession();
+        return res.status(403).json({
+          success: false,
+          message: "You can only invite players to teams you are assigned to.",
+        });
       }
 
       player = team.players.id(playerId);

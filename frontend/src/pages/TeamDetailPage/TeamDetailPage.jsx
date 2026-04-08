@@ -300,7 +300,7 @@ const TeamDetailPage = () => {
   const handleDeleteTeam = async () => {
     if (
       !confirm(
-        `Delete "${team.name}"? This will remove all players and cannot be undone.`,
+        `Archive "${team.name}"? It will be removed from active views.`,
       )
     ) {
       return;
@@ -309,7 +309,7 @@ const TeamDetailPage = () => {
     try {
       if (deleteTeam) {
         await deleteTeam(teamId);
-        toast.success("Team deleted");
+        toast.success("Team archived");
         navigate(`/dashboard/league/${leagueId}`);
       } else {
         toast.info("Delete team feature coming soon");
@@ -482,6 +482,22 @@ const TeamDetailPage = () => {
           onOpenSettings={isAdmin ? () => setShowConfig(true) : null}
           onOpenAddPlayer={canManageRoster ? () => setShowAddPlayer(true) : null}
         />
+
+        {isCoach && !isAssignedCoach && (
+          <div
+            style={{
+              background: "rgba(59,130,246,0.12)",
+              border: "1px solid rgba(59,130,246,0.35)",
+              color: "#93c5fd",
+              padding: "0.9rem 1rem",
+              marginBottom: "1.5rem",
+              fontSize: "0.85rem",
+            }}
+          >
+            View-only mode: you can view this team, but only the assigned coach can
+            edit roster, attendance, and announcements.
+          </div>
+        )}
 
         <TeamStats
           team={team}

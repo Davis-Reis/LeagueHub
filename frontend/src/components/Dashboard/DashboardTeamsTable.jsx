@@ -240,21 +240,23 @@ const DashboardTeamsTable = ({ teams, onLeaveTeam }) => {
               Open
             </button>
 
-            <button
-              style={{ ...menuBtnStyle, color: "#ef4444" }}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.background = "rgba(239, 68, 68, 0.1)";
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.background = "none";
-              }}
-              onClick={() => {
-                onLeaveTeam(openMenu.team);
-                setOpenMenu(null);
-              }}
-            >
-              Leave Team
-            </button>
+            {openMenu.team.myRole === "player" && (
+              <button
+                style={{ ...menuBtnStyle, color: "#ef4444" }}
+                onMouseEnter={(e) => {
+                  e.currentTarget.style.background = "rgba(239, 68, 68, 0.1)";
+                }}
+                onMouseLeave={(e) => {
+                  e.currentTarget.style.background = "none";
+                }}
+                onClick={() => {
+                  onLeaveTeam(openMenu.team);
+                  setOpenMenu(null);
+                }}
+              >
+                Leave Team
+              </button>
+            )}
           </div>,
           document.body,
         )}
