@@ -515,6 +515,25 @@ const LandingPage = () => {
                   >
                     Live Score • Week {game.week}
                   </div>
+
+                  {game.events && game.events.length > 0 && (
+                    <div style={{ marginTop: "1rem", padding: "1rem", background: "var(--charcoal)", borderRadius: "6px" }}>
+                      <div style={{ fontSize: "0.75rem", color: "var(--green)", textTransform: "uppercase", marginBottom: "0.5rem", letterSpacing: "0.05em" }}>Goal Events</div>
+                      <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem", maxHeight: "150px", overflowY: "auto" }}>
+                        {game.events.map((event, idx) => (
+                          <div key={idx} style={{ fontSize: "0.8rem", color: "var(--white)", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                            <span>
+                              <strong style={{ color: "var(--white)" }}>{event.scorerName || "Own Goal"}</strong>
+                              {event.assistName && <span style={{ color: "var(--white-muted)", fontSize: "0.75rem" }}> (Ast: {event.assistName})</span>}
+                            </span>
+                            <span style={{ color: "var(--green)", fontSize: "0.7rem", textTransform: "uppercase" }}>
+                              {event.isHome ? "HOME" : "AWAY"}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                 </div>
               ))}
             </div>

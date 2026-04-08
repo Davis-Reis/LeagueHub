@@ -16,6 +16,8 @@ import {
   startLiveGameRequest,
   endLiveGameRequest,
   getLiveGamesRequest,
+  addGameEventRequest,
+  removeGameEventRequest,
 } from "../apis/game.api";
 
 export const useGameStore = create((set, get) => ({
@@ -278,6 +280,64 @@ export const useGameStore = create((set, get) => ({
       return response.data.games;
     } catch (error) {
       const message = error.response?.data?.message || "Failed to fetch live games";
+
+      set({
+        isLoading: false,
+        error: message,
+      });
+
+      throw new Error(message);
+    }
+  },
+
+  /**
+   * Log a new game event (like a goal scorer)
+   */
+  addGameEvent: async (gameId, payload) => {
+    set({ isLoading: true, error: null });
+
+    try {
+      const response = await addGameEventRequest(gameId, payload);
+      const updatedGame = response.data.game;
+
+      set((state) => ({
+        games: state.games.map((g) => (g._id === gameId ? updatedGame : g)),
+        liveGames: state.liveGames.map((g) => (g._id === gameId ? updatedGame : g)),
+        isLoading: false,
+      }));
+
+      return updatedGame;
+    } catch (error) {
+      const message = error.response?.data?.message || "Failed to add game event";
+
+      set({
+        isLoading: false,
+        error: message,
+      });
+
+      throw new Error(message);
+    }
+  },
+
+  /**
+   * Rescind a game event
+   */
+  removeGameEvent: async (gameId, eventId) => {
+    set({ isLoading: true, error: null });
+
+    try {
+      const response = await removeGameEventRequest(gameId, eventId);
+      const updatedGame = response.data.game;
+
+      set((state) => ({
+        games: state.games.map((g) => (g._id === gameId ? updatedGame : g)),
+        liveGames: state.liveGames.map((g) => (g._id === gameId ? updatedGame : g)),
+        isLoading: false,
+      }));
+
+      return updatedGame;
+    } catch (error) {
+      const message = error.response?.data?.message || "Failed to remove game event";
 
       set({
         isLoading: false,

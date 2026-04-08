@@ -34,6 +34,16 @@ const userSchema = new mongoose.Schema(
 
     resetPasswordToken: { type: String, select: false },
     resetPasswordTokenExpiration: { type: Date, select: false },
+
+    seasonTargets: {
+      type: [
+        {
+          season: { type: String, required: true },
+          target: { type: Number, required: true, default: 0 },
+        },
+      ],
+      default: [],
+    },
   },
   { timestamps: true },
 );

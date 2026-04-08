@@ -4,6 +4,8 @@ const User = require("../models/users.model");
 const { generateTokenAndSetCookie } = require("../utils/token");
 const { sendVerificationEmail } = require("../utils/emails");
 
+const Team = require("../models/teams.model");
+const Game = require("../models/games.model");
 // helper to remove sensitive fields
 const sanitizeUser = (userDoc) => {
   const userObj = userDoc.toObject();
@@ -242,5 +244,96 @@ const checkAuth = async (req, res) => {
   }
 };
 
+// getProfileStats api
+// GET /api/auth/profile/stats
+const getProfileStats = async (req, res) => {
+  try {
+    const userId = req.userId;
+    const user = await User.findById(userId);
+    if (!user) {
+      return res.status(404).json({ success: false, message: "User not found" });
+    }
+
+    const teams = await Team.find({ "players.linkedUser": userId }).populate("league", "seasonStart");
+
+    const seasonData = {};
+
+    teams.forEach(team => {
+      const year = team.league && team.league.seasonStart ? new Date(team.league.seasonStart).getFullYear().toString() : new Date().getFullYear().toString();
+      
+      if (!seasonData[year]) {
+        let t = 0;
+        const existing = user.seasonTargets?.find(st => st.season === year);
+        if (existing) t = existing.target;
+        seasonData[year] = { season: year, goals: 0, assists: 0, goalContributions: 0, gamesPlayed: 0, target: t };
+      }
+
+      const player = team.players.find(p => p.linkedUser && p.linkedUser.toString() === userId.toString());
+      if (player) {
+         seasonData[year].goals += player.goals || 0;
+         seasonData[year].assists += player.assists || 0;
+         seasonData[year].goalContributions += (player.goals || 0) + (player.assists || 0);
+      }
+    });
+
+    for (const year of Object.keys(seasonData)) {
+       const teamsInYear = teams.filter(t => {
+           const y = t.league && t.league.seasonStart ? new Date(t.league.seasonStart).getFullYear().toString() : new Date().getFullYear().toString();
+           return y === year;
+       });
+       const teamIds = teamsInYear.map(t => t._id);
+       
+       const games = await Game.find({
+          status: "completed",
+          $or: [{ homeTeam: { $in: teamIds } }, { awayTeam: { $in: teamIds } }]
+       });
+       seasonData[year].gamesPlayed = games.length;
+
+       // Calculate rate of improvement from last year? We handle that in frontend if needed.
+    }
+
+    // Default to current year if no data
+    const currentYear = new Date().getFullYear().toString();
+    if (!seasonData[currentYear]) {
+        let t = 0;
+        const existing = user.seasonTargets?.find(st => st.season === currentYear);
+        if (existing) t = existing.target;
+        seasonData[currentYear] = { season: currentYear, goals: 0, assists: 0, goalContributions: 0, gamesPlayed: 0, target: t };
+    }
+
+    const seasonsArray = Object.values(seasonData).sort((a,b) => b.season.localeCompare(a.season));
+
+    return res.status(200).json({ success: true, stats: seasonsArray });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: "Failed to load stats." });
+  }
+};
+
+// setSeasonTarget api
+// PUT /api/auth/profile/target
+const setSeasonTarget = async (req, res) => {
+  try {
+    const userId = req.userId;
+    const { season, target } = req.body;
+    
+    if (!season || target === undefined) {
+      return res.status(400).json({ success: false, message: "Season and target are required." });
+    }
+
+    const user = await User.findById(userId);
+    if (!user) return res.status(404).json({ success: false, message: "User not found." });
+
+    const targetIndex = user.seasonTargets.findIndex(t => t.season === season);
+    if (targetIndex >= 0) user.seasonTargets[targetIndex].target = Number(target);
+    else user.seasonTargets.push({ season, target: Number(target) });
+
+    await user.save();
+
+    return res.status(200).json({ success: true, message: "Target updated successfully.", seasonTargets: user.seasonTargets });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: "Failed to update target." });
+  }
+};
+
 // export functions
-module.exports = { signup, login, logout, verifyEmail, checkAuth };
+module.exports = { signup, login, logout, verifyEmail, checkAuth, getProfileStats, setSeasonTarget };

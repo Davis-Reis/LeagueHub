@@ -18,6 +18,8 @@ import GameSchedule from "./pages/GameSchedulePage/GameSchedule";
 import AcceptInvitePage from "./pages/AcceptInvitePage/AcceptInvitePage";
 import PlayerTeamDetail from "./pages/PlayerTeamDetail";
 import PlayerSearch from "./pages/PlayerSearch";
+import ProfilePage from "./pages/DashboardPage/ProfilePage";
+import AnnouncementsPage from "./pages/AnnouncementsPage";
 
 const VerifyEmailRoute = ({ children }) => {
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
@@ -118,6 +120,15 @@ function App() {
           }
         />
 
+        <Route
+          path="/profile"
+          element={
+            <ProtectedRoute>
+              <ProfilePage />
+            </ProtectedRoute>
+          }
+        />
+
         {/* League Detail - Admin view for managing a single league */}
         <Route
           path="/dashboard/league/:leagueId"
@@ -166,6 +177,15 @@ function App() {
           element={
             <ProtectedRoute>
               <PlayerSearch />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/announcements"
+          element={
+            <ProtectedRoute>
+              <AnnouncementsPage />
             </ProtectedRoute>
           }
         />

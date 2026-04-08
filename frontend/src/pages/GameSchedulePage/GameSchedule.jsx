@@ -75,6 +75,10 @@ const GameSchedule = () => {
     location: "",
   });
 
+  const [goalModal, setGoalModal] = useState(null);
+  const [goalForm, setGoalForm] = useState({ scorerId: "", assistId: "" });
+  const [removeGoalModal, setRemoveGoalModal] = useState(null);
+
   // Store hooks
   const {
     games,
@@ -84,6 +88,7 @@ const GameSchedule = () => {
     updateGameDetails,
     startLiveGame,
     endLiveGame,
+    addGameEvent,
     isLoading,
   } = useGameStore(
     useShallow((state) => ({
@@ -94,6 +99,8 @@ const GameSchedule = () => {
       updateGameDetails: state.updateGameDetails,
       startLiveGame: state.startLiveGame,
       endLiveGame: state.endLiveGame,
+      addGameEvent: state.addGameEvent,
+      removeGameEvent: state.removeGameEvent,
       isLoading: state.isLoading,
     })),
   );
@@ -133,20 +140,80 @@ const GameSchedule = () => {
 
   const weeks = Object.keys(gamesByWeek).sort((a, b) => a - b);
 
-  // Handle score submission
   const handleScoreSubmit = async (gameId) => {
     if (!isAdmin) return toast.error("Only admins can update scores.");
 
     try {
       const game = games.find((g) => g._id === gameId);
+      
       await updateGameScore(gameId, {
         ...scoreForm,
         status: game?.status === "live" ? "live" : "completed",
       });
-      toast.success("Score updated!");
+
       setEditingGame(null);
+      toast.success("Score updated!");
     } catch (error) {
       toast.error(error.message);
+    }
+  };
+
+  const handleGoalSubmit = async () => {
+    if (!isAdmin) return toast.error("Only admins can log goals.");
+
+    try {
+      const updatedGame = await addGameEvent(goalModal.gameId, {
+        isHome: goalModal.isHome,
+        scorerId: goalForm.scorerId || undefined,
+        assistId: goalForm.assistId || undefined,
+      });
+      setScoreForm({
+        scoreHome: updatedGame.scoreHome ?? 0,
+        scoreAway: updatedGame.scoreAway ?? 0,
+      });
+      setGoalModal(null);
+      setGoalForm({ scorerId: "", assistId: "" });
+      toast.success("Goal successfully logged to player!");
+    } catch (error) {
+      toast.error(error.message || "Failed to log goal.");
+    }
+  };
+
+  const handleRemoveGoalSubmit = async (eventId) => {
+    if (!isAdmin) return toast.error("Only admins can log goals.");
+
+    try {
+      const updatedGame = await removeGameEvent(removeGoalModal.gameId, eventId);
+      setScoreForm({
+        scoreHome: updatedGame.scoreHome ?? 0,
+        scoreAway: updatedGame.scoreAway ?? 0,
+      });
+      setRemoveGoalModal(null);
+      toast.success("Goal successfully rescinded!");
+    } catch (error) {
+      toast.error(error.message || "Failed to rescind goal.");
+    }
+  };
+
+  const handleScoreChange = (type, newVal) => {
+    const game = games.find((g) => g._id === editingGame);
+    if (!game) return;
+    
+    if (isNaN(newVal)) return;
+
+    const oldVal = type === 'home' ? scoreForm.scoreHome : scoreForm.scoreAway;
+
+    if (newVal > oldVal) {
+      setGoalModal({ gameId: game._id, isHome: type === 'home', team: type === 'home' ? game.homeTeam : game.awayTeam });
+    } else if (newVal < oldVal) {
+      const events = game.events?.filter(e => e.isHome === (type === 'home')) || [];
+      if (events.length > 0) {
+        setRemoveGoalModal({ gameId: game._id, isHome: type === 'home', team: type === 'home' ? game.homeTeam : game.awayTeam, events });
+      } else {
+        setScoreForm({ ...scoreForm, [type === 'home' ? 'scoreHome' : 'scoreAway']: newVal });
+      }
+    } else {
+      setScoreForm({ ...scoreForm, [type === 'home' ? 'scoreHome' : 'scoreAway']: newVal });
     }
   };
 
@@ -1078,12 +1145,7 @@ const GameSchedule = () => {
                           type="number"
                           min="0"
                           value={scoreForm.scoreHome}
-                          onChange={(e) =>
-                            setScoreForm({
-                              ...scoreForm,
-                              scoreHome: parseInt(e.target.value) || 0,
-                            })
-                          }
+                          onChange={(e) => handleScoreChange('home', parseInt(e.target.value))}
                           style={{
                             width: "100%",
                             textAlign: "center",
@@ -1092,6 +1154,21 @@ const GameSchedule = () => {
                             padding: "1rem",
                           }}
                         />
+                        <button 
+                          onClick={() => setGoalModal({ gameId: game._id, isHome: true, team: game.homeTeam })}
+                          style={{
+                            marginTop: "0.5rem",
+                            width: "100%",
+                            padding: "0.5rem",
+                            background: "var(--green)",
+                            color: "var(--black)",
+                            border: "none",
+                            fontFamily: "'Bebas Neue', sans-serif",
+                            cursor: "pointer"
+                          }}
+                        >
+                          + Add Goal
+                        </button>
                       </div>
 
                       <div
@@ -1120,12 +1197,7 @@ const GameSchedule = () => {
                           type="number"
                           min="0"
                           value={scoreForm.scoreAway}
-                          onChange={(e) =>
-                            setScoreForm({
-                              ...scoreForm,
-                              scoreAway: parseInt(e.target.value) || 0,
-                            })
-                          }
+                          onChange={(e) => handleScoreChange('away', parseInt(e.target.value))}
                           style={{
                             width: "100%",
                             textAlign: "center",
@@ -1134,6 +1206,21 @@ const GameSchedule = () => {
                             padding: "1rem",
                           }}
                         />
+                        <button 
+                          onClick={() => setGoalModal({ gameId: game._id, isHome: false, team: game.awayTeam })}
+                          style={{
+                            marginTop: "0.5rem",
+                            width: "100%",
+                            padding: "0.5rem",
+                            background: "var(--green)",
+                            color: "var(--black)",
+                            border: "none",
+                            fontFamily: "'Bebas Neue', sans-serif",
+                            cursor: "pointer"
+                          }}
+                        >
+                          + Add Goal
+                        </button>
                       </div>
                     </div>
 
@@ -1165,6 +1252,98 @@ const GameSchedule = () => {
                   </div>
                 );
               })()}
+            </div>
+          </div>
+        )}
+
+        {/* Goal Event Sub-Modal */}
+        {goalModal && (
+          <div
+            style={{
+              position: "fixed", top: 0, left: 0, right: 0, bottom: 0,
+              background: "rgba(0,0,0,0.85)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 1005
+            }}
+          >
+            <div style={{ background: "var(--charcoal)", border: "1px solid var(--grey)", padding: "2rem", width: "350px" }}>
+              <h3 style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: "1.5rem", marginBottom: "1.5rem", color: "var(--green)" }}>
+                LOG GOAL FOR {goalModal.team?.name?.toUpperCase() || "TEAM"}
+              </h3>
+              
+              <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
+                <div>
+                  <label style={{ fontSize: "0.8rem", color: "var(--white-muted)", textTransform: "uppercase" }}>Goal Scorer</label>
+                  <select
+                    value={goalForm.scorerId}
+                    onChange={(e) => setGoalForm({ ...goalForm, scorerId: e.target.value })}
+                    style={{ width: "100%", padding: "0.75rem", background: "var(--black)", color: "var(--white)", border: "1px solid var(--grey)" }}
+                  >
+                    <option value="">-- Nobody / Own Goal --</option>
+                    {goalModal.team?.players?.map(p => (
+                      <option key={p._id} value={p._id}>#{p.jerseyNumber} - {p.name}</option>
+                    ))}
+                  </select>
+                </div>
+                
+                <div>
+                  <label style={{ fontSize: "0.8rem", color: "var(--white-muted)", textTransform: "uppercase" }}>Assist By (Optional)</label>
+                  <select
+                    value={goalForm.assistId}
+                    onChange={(e) => setGoalForm({ ...goalForm, assistId: e.target.value })}
+                    style={{ width: "100%", padding: "0.75rem", background: "var(--black)", color: "var(--white)", border: "1px solid var(--grey)" }}
+                  >
+                    <option value="">-- No Assist --</option>
+                    {goalModal.team?.players?.map(p => (
+                      <option key={p._id} value={p._id} disabled={goalForm.scorerId === p._id}>#{p.jerseyNumber} - {p.name}</option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <div style={{ display: "flex", gap: "1rem", justifyContent: "flex-end", marginTop: "1.5rem" }}>
+                <button className="outline" onClick={() => setGoalModal(null)} style={{ padding: "0.5rem 1rem" }}>Cancel</button>
+                <button className="primary" onClick={handleGoalSubmit} style={{ padding: "0.5rem 1rem", minWidth: "120px" }}>
+                  {isLoading ? "Saving..." : "Log Goal"}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Remove Goal Sub-Modal */}
+        {removeGoalModal && (
+          <div
+            style={{
+              position: "fixed", top: 0, left: 0, right: 0, bottom: 0,
+              background: "rgba(0,0,0,0.85)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 1005
+            }}
+          >
+            <div style={{ background: "var(--charcoal)", border: "1px solid var(--grey)", padding: "2rem", width: "400px" }}>
+              <h3 style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: "1.5rem", marginBottom: "1.5rem", color: "var(--red)" }}>
+                RESCIND GOAL - {removeGoalModal.team?.name?.toUpperCase() || "TEAM"}
+              </h3>
+              
+              <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem", maxHeight: "250px", overflowY: "auto" }}>
+                {removeGoalModal.events.map((ev, idx) => (
+                  <div key={ev._id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "0.75rem", background: "var(--black)", border: "1px solid var(--grey)" }}>
+                    <span style={{ fontSize: "0.85rem" }}>
+                      ⚽ <strong>{ev.scorerName || "Own Goal"}</strong>
+                      {ev.assistName && <span style={{ color: "var(--white-muted)" }}> (Ast: {ev.assistName})</span>}
+                    </span>
+                    <button 
+                      className="primary" 
+                      style={{ background: "var(--red)", padding: "0.3rem 0.6rem", fontSize: "0.75rem" }}
+                      onClick={() => handleRemoveGoalSubmit(ev._id)}
+                      disabled={isLoading}
+                    >
+                      Delete
+                    </button>
+                  </div>
+                ))}
+              </div>
+
+              <div style={{ display: "flex", gap: "1rem", justifyContent: "flex-end", marginTop: "1.5rem" }}>
+                <button className="outline" onClick={() => setRemoveGoalModal(null)} style={{ padding: "0.5rem 1rem" }}>Cancel</button>
+              </div>
             </div>
           </div>
         )}

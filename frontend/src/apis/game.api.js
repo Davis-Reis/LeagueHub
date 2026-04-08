@@ -71,3 +71,15 @@ export const endLiveGameRequest = (gameId) =>
  */
 export const getLiveGamesRequest = () =>
   API.get(`games/live`);
+
+/**
+ * Add an event (e.g. goal scorer) to a game
+ */
+export const addGameEventRequest = (gameId, payload) =>
+  API.post(`games/${gameId}/events`, payload);
+
+/**
+ * Remove an event (e.g. rescind goal) from a game
+ */
+export const removeGameEventRequest = (gameId, eventId) =>
+  API.delete(`games/${gameId}/events/${eventId}`);

@@ -5,6 +5,8 @@ import {
   loginRequest,
   logoutRequest,
   checkAuthRequest,
+  getProfileStatsRequest,
+  setSeasonTargetRequest,
 } from "../apis/auth.api";
 
 export const useAuthStore = create((set) => ({
@@ -105,6 +107,33 @@ export const useAuthStore = create((set) => ({
         isLoading: false,
         hasCheckedAuth: true,
       });
+    }
+  },
+
+  getProfileStats: async () => {
+    set({ isLoading: true, error: null });
+    try {
+      const response = await getProfileStatsRequest();
+      set({ isLoading: false });
+      return response.data.stats;
+    } catch (error) {
+      set({ isLoading: false, error: error.response?.data?.message || "Failed to load profile stats" });
+      throw error;
+    }
+  },
+
+  setSeasonTarget: async (data) => {
+    set({ isLoading: true, error: null });
+    try {
+      const response = await setSeasonTargetRequest(data);
+      set((state) => ({
+        isLoading: false,
+        user: { ...state.user, seasonTargets: response.data.seasonTargets }
+      }));
+      return response.data;
+    } catch (error) {
+      set({ isLoading: false, error: error.response?.data?.message || "Failed to set target" });
+      throw error;
     }
   },
 

@@ -66,6 +66,19 @@ const gameSchema = new mongoose.Schema(
       default: 0,
     },
 
+    events: [
+      {
+        type: { type: String, enum: ["goal"], default: "goal" },
+        teamId: { type: mongoose.Schema.Types.ObjectId, ref: "Team" },
+        isHome: { type: Boolean, required: true },
+        scorerId: { type: mongoose.Schema.Types.ObjectId },
+        scorerName: { type: String },
+        assistId: { type: mongoose.Schema.Types.ObjectId, default: null },
+        assistName: { type: String, default: null },
+        timestamp: { type: Date, default: Date.now }
+      }
+    ],
+
     status: {
       type: String,
       enum: ["scheduled", "live", "completed", "cancelled"],

@@ -42,8 +42,8 @@ const getGamesByLeagueId = async (req, res) => {
 
     // Get games
     const games = await Game.find({ league: leagueId })
-      .populate("homeTeam", "name teamName")
-      .populate("awayTeam", "name teamName")
+      .populate("homeTeam", "name teamName players")
+      .populate("awayTeam", "name teamName players")
       .populate("byeTeam", "name teamName")
       .sort({ week: 1, createdAt: 1 });
 
@@ -250,8 +250,8 @@ const generateSchedule = async (req, res) => {
 
     // Populate team names for response
     const populatedGames = await Game.find({ league: leagueId })
-      .populate("homeTeam", "name")
-      .populate("awayTeam", "name")
+      .populate("homeTeam", "name coach players")
+      .populate("awayTeam", "name coach players")
       .populate("byeTeam", "name")
       .sort({ gameDate: 1, round: 1, createdAt: 1 });
 
@@ -299,8 +299,8 @@ const getUpcomingGames = async (req, res) => {
       isByeMatch: false,
       gameDate: { $gte: now },
     })
-      .populate("homeTeam", "name coach")
-      .populate("awayTeam", "name coach")
+      .populate("homeTeam", "name coach players")
+      .populate("awayTeam", "name coach players")
       .sort({ gameDate: 1 })
       .limit(parseInt(limit));
 
@@ -350,8 +350,8 @@ const updateGameScore = async (req, res) => {
 
     // Return populated game
     const updatedGame = await Game.findById(gameId)
-      .populate("homeTeam", "name")
-      .populate("awayTeam", "name");
+      .populate("homeTeam", "name coach players")
+      .populate("awayTeam", "name coach players");
 
     return res.status(200).json({
       success: true,
@@ -443,8 +443,8 @@ const updateGameDetails = async (req, res) => {
     await game.save();
 
     const updatedGame = await Game.findById(gameId)
-      .populate("homeTeam", "name")
-      .populate("awayTeam", "name")
+      .populate("homeTeam", "name coach players")
+      .populate("awayTeam", "name coach players")
       .populate("byeTeam", "name");
 
     return res.status(200).json({
@@ -528,8 +528,8 @@ const startLiveGame = async (req, res) => {
     await game.save();
 
     const updatedGame = await Game.findById(gameId)
-      .populate("homeTeam", "name")
-      .populate("awayTeam", "name")
+      .populate("homeTeam", "name coach players")
+      .populate("awayTeam", "name coach players")
       .populate("league", "name sportType");
 
     return res.status(200).json({
@@ -580,8 +580,8 @@ const endLiveGame = async (req, res) => {
     await game.save();
 
     const updatedGame = await Game.findById(gameId)
-      .populate("homeTeam", "name")
-      .populate("awayTeam", "name")
+      .populate("homeTeam", "name coach players")
+      .populate("awayTeam", "name coach players")
       .populate("league", "name sportType");
 
     return res.status(200).json({
@@ -605,8 +605,8 @@ const endLiveGame = async (req, res) => {
 const getLiveGames = async (req, res) => {
   try {
     const liveGames = await Game.find({ status: "live" })
-      .populate("homeTeam", "name")
-      .populate("awayTeam", "name")
+      .populate("homeTeam", "name coach players")
+      .populate("awayTeam", "name coach players")
       .populate("league", "name sportType")
       .sort({ updatedAt: -1 });
 
@@ -616,6 +616,160 @@ const getLiveGames = async (req, res) => {
     });
   } catch (error) {
     console.error("Get live games error:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Server error! Please try again.",
+    });
+  }
+};
+
+/**
+ * POST /api/games/:gameId/events
+ * Log a goal event and increment player stats
+ */
+const addGameEvent = async (req, res) => {
+  try {
+    const { gameId } = req.params;
+    const { isHome, scorerId, assistId } = req.body;
+
+    if (!isValidObjectId(gameId)) {
+      return res.status(400).json({ success: false, message: "Invalid game id." });
+    }
+
+    const game = await Game.findById(gameId).populate("homeTeam").populate("awayTeam");
+    if (!game) {
+      return res.status(404).json({ success: false, message: "Game not found." });
+    }
+
+    const team = isHome ? game.homeTeam : game.awayTeam;
+    
+    let scorerName = "Unknown";
+    let assistName = null;
+
+    const teamDoc = await Team.findById(team._id);
+    
+    if (scorerId) {
+      const scorer = teamDoc.players.id(scorerId);
+      if (scorer) {
+        scorerName = scorer.name;
+        scorer.goals = (scorer.goals || 0) + 1;
+      }
+    }
+
+    if (assistId) {
+      const assist = teamDoc.players.id(assistId);
+      if (assist) {
+        assistName = assist.name;
+        assist.assists = (assist.assists || 0) + 1;
+      }
+    }
+
+    if (scorerId || assistId) {
+      await teamDoc.save();
+    }
+
+    if (isHome) {
+      game.scoreHome += 1;
+    } else {
+      game.scoreAway += 1;
+    }
+
+    game.events.push({
+      type: "goal",
+      teamId: team._id,
+      isHome,
+      scorerId: scorerId || undefined,
+      scorerName,
+      assistId: assistId || undefined,
+      assistName
+    });
+
+    await game.save();
+
+    const updatedGame = await Game.findById(gameId)
+      .populate("homeTeam", "name coach players")
+      .populate("awayTeam", "name coach players")
+      .populate("league", "name sportType");
+
+    return res.status(200).json({
+      success: true,
+      message: "Goal logged successfully.",
+      game: updatedGame,
+    });
+  } catch (error) {
+    console.error("Add game event error:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Server error! Please try again.",
+    });
+  }
+};
+
+/**
+ * DELETE /api/games/:gameId/events/:eventId
+ * Remove a goal event and decrement player stats
+ */
+const removeGameEvent = async (req, res) => {
+  try {
+    const { gameId, eventId } = req.params;
+
+    if (!isValidObjectId(gameId) || !isValidObjectId(eventId)) {
+      return res.status(400).json({ success: false, message: "Invalid IDs." });
+    }
+
+    const game = await Game.findById(gameId).populate("homeTeam").populate("awayTeam");
+    if (!game) {
+      return res.status(404).json({ success: false, message: "Game not found." });
+    }
+
+    const eventIndex = game.events.findIndex((e) => e._id && e._id.toString() === eventId);
+    if (eventIndex === -1) {
+      return res.status(404).json({ success: false, message: "Event not found." });
+    }
+
+    const event = game.events[eventIndex];
+    const team = event.isHome ? game.homeTeam : game.awayTeam;
+    
+    // Decrement player stats
+    const teamDoc = await Team.findById(team._id);
+    
+    if (event.scorerId) {
+      const scorer = teamDoc.players.id(event.scorerId);
+      if (scorer && scorer.goals > 0) scorer.goals -= 1;
+    }
+
+    if (event.assistId) {
+      const assist = teamDoc.players.id(event.assistId);
+      if (assist && assist.assists > 0) assist.assists -= 1;
+    }
+
+    if (event.scorerId || event.assistId) {
+      await teamDoc.save();
+    }
+
+    // Decrement score
+    if (event.isHome) {
+      game.scoreHome = Math.max(0, game.scoreHome - 1);
+    } else {
+      game.scoreAway = Math.max(0, game.scoreAway - 1);
+    }
+
+    // Remove event
+    game.events.splice(eventIndex, 1);
+    await game.save();
+
+    const updatedGame = await Game.findById(gameId)
+      .populate("homeTeam", "name coach players")
+      .populate("awayTeam", "name coach players")
+      .populate("league", "name sportType");
+
+    return res.status(200).json({
+      success: true,
+      message: "Goal successfully rescinded.",
+      game: updatedGame,
+    });
+  } catch (error) {
+    console.error("Remove game event error:", error);
     return res.status(500).json({
       success: false,
       message: "Server error! Please try again.",
@@ -633,4 +787,6 @@ module.exports = {
   startLiveGame,
   endLiveGame,
   getLiveGames,
+  addGameEvent,
+  removeGameEvent,
 };

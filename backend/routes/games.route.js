@@ -25,6 +25,8 @@ const {
   startLiveGame,
   endLiveGame,
   getLiveGames,
+  addGameEvent,
+  removeGameEvent,
 } = require("../controllers/games.controller");
 const { verifyLeagueRole } = require("../middlewares/verifyLeagueRole");
 
@@ -98,6 +100,24 @@ router.put(
   requireVerified,
   verifyLeagueRole(["admin"]),
   endLiveGame,
+);
+
+// Add an event to a Game (e.g. Goal Scorer)
+router.post(
+  "/:gameId/events",
+  verifyToken,
+  requireVerified,
+  verifyLeagueRole(["admin"]),
+  addGameEvent,
+);
+
+// Remove an event from a Game
+router.delete(
+  "/:gameId/events/:eventId",
+  verifyToken,
+  requireVerified,
+  verifyLeagueRole(["admin"]),
+  removeGameEvent,
 );
 
 // Get live games (public route for landing page)
