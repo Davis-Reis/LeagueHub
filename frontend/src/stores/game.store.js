@@ -18,6 +18,7 @@ import {
   getLiveGamesRequest,
   addGameEventRequest,
   removeGameEventRequest,
+  getGameEventsRequest,
 } from "../apis/game.api";
 
 export const useGameStore = create((set, get) => ({
@@ -338,6 +339,31 @@ export const useGameStore = create((set, get) => ({
       return updatedGame;
     } catch (error) {
       const message = error.response?.data?.message || "Failed to remove game event";
+
+      set({
+        isLoading: false,
+        error: message,
+      });
+
+      throw new Error(message);
+    }
+  },
+
+  /**
+   * Get event log for a specific game
+   */
+  getGameEvents: async (gameId) => {
+    set({ isLoading: true, error: null });
+
+    try {
+      const response = await getGameEventsRequest(gameId);
+      set({
+        isLoading: false,
+      });
+
+      return response.data;
+    } catch (error) {
+      const message = error.response?.data?.message || "Failed to fetch game events";
 
       set({
         isLoading: false,

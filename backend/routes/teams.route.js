@@ -35,6 +35,10 @@ const {
   getMyTeams,
   leaveTeam,
   searchPlayers,
+  recordPlayerGoal,
+  reversePlayerGoal,
+  recordPlayerPenalty,
+  reversePlayerPenalty,
 } = require("../controllers/teams.controller");
 
 const router = express.Router();
@@ -96,6 +100,38 @@ router.put(
   verifyLeagueRole(["admin", "coach"]),
   verifyTeamCoach,
   updatePlayer,
+);
+
+//Record a goal for a player
+router.post(
+  "/:teamId/players/:playerId/goal",
+  verifyToken,
+  requireVerified,
+  recordPlayerGoal
+);
+
+//Reverse a goal for a player
+router.post(
+  "/:teamId/players/:playerId/reverse-goal",
+  verifyToken,
+  requireVerified,
+  reversePlayerGoal
+);
+
+//Record a penalty for a player
+router.post(
+  "/:teamId/players/:playerId/penalty",
+  verifyToken,
+  requireVerified,
+  recordPlayerPenalty
+);
+
+//Reverse a penalty for a player
+router.post(
+  "/:teamId/players/:playerId/reverse-penalty",
+  verifyToken,
+  requireVerified,
+  reversePlayerPenalty
 );
 
 //Remove a player from a team

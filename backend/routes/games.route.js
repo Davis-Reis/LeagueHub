@@ -27,6 +27,7 @@ const {
   getLiveGames,
   addGameEvent,
   removeGameEvent,
+  getGameEvents,
 } = require("../controllers/games.controller");
 const { verifyLeagueRole } = require("../middlewares/verifyLeagueRole");
 
@@ -122,5 +123,8 @@ router.delete(
 
 // Get live games (public route for landing page)
 router.get("/live", getLiveGames);
+
+// Get game events
+router.get("/:gameId/events", verifyToken, requireVerified, getGameEvents);
 
 module.exports = router;

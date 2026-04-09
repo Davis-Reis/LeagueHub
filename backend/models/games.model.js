@@ -84,6 +84,38 @@ const gameSchema = new mongoose.Schema(
       enum: ["scheduled", "live", "completed", "cancelled"],
       default: "scheduled",
     },
+
+    eventLog: [{
+      timestamp: {
+        type: Date,
+        default: Date.now,
+      },
+      type: {
+        type: String,
+        enum: ["goal", "goal_reversed", "penalty", "penalty_reversed", "score_update", "game_started", "game_ended"],
+        required: true,
+      },
+      team: {
+        type: String,
+        enum: ["home", "away"],
+      },
+      playerId: {
+        type: mongoose.Schema.Types.ObjectId,
+        default: null,
+      },
+      oldScore: {
+        home: { type: Number, default: 0 },
+        away: { type: Number, default: 0 },
+      },
+      newScore: {
+        home: { type: Number, default: 0 },
+        away: { type: Number, default: 0 },
+      },
+      description: {
+        type: String,
+        default: "",
+      },
+    }],
   },
   { timestamps: true },
 );

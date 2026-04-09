@@ -83,3 +83,10 @@ export const addGameEventRequest = (gameId, payload) =>
  */
 export const removeGameEventRequest = (gameId, eventId) =>
   API.delete(`games/${gameId}/events/${eventId}`);
+
+/**
+ * Get event log for a specific game
+ * @param {string} gameId - The game's MongoDB ID
+ */
+export const getGameEventsRequest = (gameId) =>
+  API.get(`games/${gameId}/events`);

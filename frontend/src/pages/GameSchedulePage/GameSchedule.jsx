@@ -80,6 +80,9 @@ const GameSchedule = () => {
   const [goalForm, setGoalForm] = useState({ scorerId: "", assistId: "" });
   const [removeGoalModal, setRemoveGoalModal] = useState(null);
 
+  const [eventLogGame, setEventLogGame] = useState(null);
+  const [gameEvents, setGameEvents] = useState([]);
+
   // Store hooks
   const {
     games,
@@ -90,6 +93,8 @@ const GameSchedule = () => {
     startLiveGame,
     endLiveGame,
     addGameEvent,
+    removeGameEvent,
+    getGameEvents,
     isLoading,
   } = useGameStore(
     useShallow((state) => ({
@@ -102,6 +107,7 @@ const GameSchedule = () => {
       endLiveGame: state.endLiveGame,
       addGameEvent: state.addGameEvent,
       removeGameEvent: state.removeGameEvent,
+      getGameEvents: state.getGameEvents,
       isLoading: state.isLoading,
     })),
   );
@@ -193,6 +199,16 @@ const GameSchedule = () => {
       toast.success("Goal successfully rescinded!");
     } catch (error) {
       toast.error(error.message || "Failed to rescind goal.");
+    }
+  };
+
+  const handleEventLogOpen = async (gameId) => {
+    try {
+      const response = await getGameEvents(gameId);
+      setGameEvents(response.events || []);
+      setEventLogGame(gameId);
+    } catch (error) {
+      toast.error("Failed to load event log");
     }
   };
 
@@ -1059,6 +1075,39 @@ const GameSchedule = () => {
                                     End Game
                                   </button>
                                 )}
+
+                                {(game.status === "live" ||
+                                  game.status === "completed") && (
+                                  <button
+                                    type="button"
+                                    onClick={() => handleEventLogOpen(game._id)}
+                                    style={{
+                                      padding: "0.5rem 1rem",
+                                      background: "transparent",
+                                      border: "1px solid var(--grey)",
+                                      color: "var(--white-dim)",
+                                      cursor: "pointer",
+                                      fontSize: "0.75rem",
+                                      textTransform: "uppercase",
+                                      letterSpacing: "0.05em",
+                                      transition: "all 0.15s",
+                                    }}
+                                    onMouseEnter={(e) => {
+                                      e.currentTarget.style.borderColor =
+                                        "var(--green)";
+                                      e.currentTarget.style.color =
+                                        "var(--green)";
+                                    }}
+                                    onMouseLeave={(e) => {
+                                      e.currentTarget.style.borderColor =
+                                        "var(--grey)";
+                                      e.currentTarget.style.color =
+                                        "var(--white-dim)";
+                                    }}
+                                  >
+                                    Event Log
+                                  </button>
+                                )}
                               </div>
                             )}
                           </>
@@ -1344,6 +1393,173 @@ const GameSchedule = () => {
 
               <div style={{ display: "flex", gap: "1rem", justifyContent: "flex-end", marginTop: "1.5rem" }}>
                 <button className="outline" onClick={() => setRemoveGoalModal(null)} style={{ padding: "0.5rem 1rem" }}>Cancel</button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {eventLogGame && (
+          <div
+            style={{
+              position: "fixed",
+              top: 0,
+              left: 0,
+              right: 0,
+              bottom: 0,
+              background: "rgba(0, 0, 0, 0.8)",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              zIndex: 1000,
+            }}
+            onClick={() => setEventLogGame(null)}
+          >
+            <div
+              style={{
+                background: "var(--charcoal)",
+                border: "1px solid var(--grey)",
+                padding: "2rem",
+                maxWidth: "600px",
+                width: "100%",
+                maxHeight: "80vh",
+                overflow: "auto",
+              }}
+              onClick={(e) => e.stopPropagation()}
+            >
+              <h3
+                style={{
+                  fontFamily: "'Bebas Neue', sans-serif",
+                  fontSize: "1.5rem",
+                  marginBottom: "1.5rem",
+                }}
+              >
+                GAME <span style={{ color: "var(--green)" }}>EVENT LOG</span>
+              </h3>
+
+              {(() => {
+                const game = games.find((g) => g._id === eventLogGame);
+                return game ? (
+                  <div style={{ marginBottom: "1.5rem" }}>
+                    <div
+                      style={{
+                        fontSize: "0.9rem",
+                        color: "var(--white-muted)",
+                        marginBottom: "0.5rem",
+                      }}
+                    >
+                      {league?.name} • {game.homeTeam?.name} vs{" "}
+                      {game.awayTeam?.name}
+                    </div>
+                    <div
+                      style={{ fontSize: "0.8rem", color: "var(--white-dim)" }}
+                    >
+                      Current Score: {game.scoreHome} - {game.scoreAway} •
+                      Status: {game.status.toUpperCase()}
+                    </div>
+                  </div>
+                ) : null;
+              })()}
+
+              {gameEvents.length === 0 ? (
+                <div
+                  style={{
+                    textAlign: "center",
+                    padding: "2rem",
+                    color: "var(--white-muted)",
+                  }}
+                >
+                  No events recorded yet.
+                </div>
+              ) : (
+                <div
+                  style={{
+                    display: "flex",
+                    flexDirection: "column",
+                    gap: "0.75rem",
+                  }}
+                >
+                  {gameEvents.map((event, index) => (
+                    <div
+                      key={index}
+                      style={{
+                        background: "var(--black)",
+                        border: "1px solid var(--grey)",
+                        padding: "1rem",
+                        borderRadius: "4px",
+                      }}
+                    >
+                      <div
+                        style={{
+                          display: "flex",
+                          justifyContent: "space-between",
+                          alignItems: "flex-start",
+                          marginBottom: "0.5rem",
+                        }}
+                      >
+                        <div style={{ fontWeight: 500, color: "var(--white)" }}>
+                          {event.type === "goal" && "⚽ Goal Scored"}
+                          {event.type === "goal_reversed" && "↩️ Goal Reversed"}
+                          {event.type === "penalty" && "🟨 Penalty"}
+                          {event.type === "penalty_reversed" && "↩️ Penalty Reversed"}
+                          {event.type === "game_started" &&
+                            "▶️ Game Started Live"}
+                          {event.type === "game_ended" && "⏹️ Game Ended"}
+                          {event.type === "score_update" && "📝 Score Updated"}
+                        </div>
+                        <div
+                          style={{
+                            fontSize: "0.75rem",
+                            color: "var(--white-muted)",
+                          }}
+                        >
+                          {event.timestamp
+                            ? new Date(event.timestamp).toLocaleString()
+                            : ""}
+                        </div>
+                      </div>
+
+                      <div
+                        style={{
+                          fontSize: "0.9rem",
+                          color: "var(--white-dim)",
+                          marginBottom: "0.25rem",
+                        }}
+                      >
+                        {event.description || "Event recorded"}
+                      </div>
+
+                      {(event.oldScore || event.newScore) && (
+                        <div
+                          style={{
+                            fontSize: "0.8rem",
+                            color: "var(--white-muted)",
+                          }}
+                        >
+                          Score: {event.oldScore?.home ?? 0}-
+                          {event.oldScore?.away ?? 0} → {event.newScore?.home ?? 0}
+                          -{event.newScore?.away ?? 0}
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              <div
+                style={{
+                  display: "flex",
+                  justifyContent: "flex-end",
+                  marginTop: "1.5rem",
+                }}
+              >
+                <button
+                  className="outline"
+                  type="button"
+                  onClick={() => setEventLogGame(null)}
+                  style={{ padding: "0.75rem 1.5rem" }}
+                >
+                  Close
+                </button>
               </div>
             </div>
           </div>

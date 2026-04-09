@@ -86,6 +86,16 @@ const playerSchema = new mongoose.Schema(
       ref: "User",
       default: null,
     },
+
+    goals: {
+      type: Number,
+      default: 0,
+    },
+
+    penTaken: {
+      type: Number,
+      default: 0,
+    },
   },
   { _id: true },
 );

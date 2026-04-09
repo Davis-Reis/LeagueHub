@@ -51,3 +51,19 @@ export const searchPlayersRequest = (params) => {
   if (params.position) query.append("position", params.position);
   return API.get(`teams/search-players?${query.toString()}`);
 };
+
+// Record a goal for a player
+export const recordPlayerGoalRequest = (teamId, playerId, gameId) =>
+  API.post(`teams/${teamId}/players/${playerId}/goal`, { gameId });
+
+// Reverse a goal for a player
+export const reversePlayerGoalRequest = (teamId, playerId, gameId) =>
+  API.post(`teams/${teamId}/players/${playerId}/reverse-goal`, { gameId });
+
+// Record a penalty for a player
+export const recordPlayerPenaltyRequest = (teamId, playerId, gameId) =>
+  API.post(`teams/${teamId}/players/${playerId}/penalty`, { gameId });
+
+// Reverse a penalty for a player
+export const reversePlayerPenaltyRequest = (teamId, playerId, gameId) =>
+  API.post(`teams/${teamId}/players/${playerId}/reverse-penalty`, { gameId });

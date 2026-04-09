@@ -25,6 +25,10 @@ import {
   getMyTeamsRequest,
   leaveTeamRequest,
   searchPlayersRequest,
+  recordPlayerGoalRequest,
+  reversePlayerGoalRequest,
+  recordPlayerPenaltyRequest,
+  reversePlayerPenaltyRequest,
 } from "../apis/team.api";
 
 /**
@@ -343,6 +347,170 @@ export const useTeamStore = create((set) => ({
     } catch (error) {
       const message = error.response?.data?.message || "Failed to search players";
       set({ searchedPlayers: [], error: message, isLoading: false });
+      throw new Error(message);
+    }
+  },
+
+  /**
+   * Record a goal for a player and update the game score
+   * @param {string} teamId - The team ID
+   * @param {string} playerId - The player ID
+   * @param {string} gameId - The game ID
+   * @returns {Object} Response data with updated player and game info
+   */
+  recordPlayerGoal: async (teamId, playerId, gameId) => {
+    set({ error: null, isLoading: true });
+
+    try {
+      const response = await recordPlayerGoalRequest(teamId, playerId, gameId);
+
+      // Update the team with the player's new goal count
+      set((state) => ({
+        teams: state.teams.map((team) =>
+          team._id === teamId
+            ? {
+                ...team,
+                players: team.players.map((player) =>
+                  player._id === playerId
+                    ? { ...player, goals: response.data.player.goals }
+                    : player,
+                ),
+              }
+            : team,
+        ),
+        isLoading: false,
+      }));
+
+      return response.data;
+    } catch (error) {
+      const message = error.response?.data?.message || "Failed to record goal";
+      set({
+        error: message,
+        isLoading: false,
+      });
+      throw new Error(message);
+    }
+  },
+
+  /**
+   * Reverse a goal for a player and update the game score
+   * @param {string} teamId - The team ID
+   * @param {string} playerId - The player ID
+   * @param {string} gameId - The game ID
+   * @returns {Object} Response data with updated player and game info
+   */
+  reversePlayerGoal: async (teamId, playerId, gameId) => {
+    set({ error: null, isLoading: true });
+
+    try {
+      const response = await reversePlayerGoalRequest(teamId, playerId, gameId);
+
+      // Update the team with the player's new goal count
+      set((state) => ({
+        teams: state.teams.map((team) =>
+          team._id === teamId
+            ? {
+                ...team,
+                players: team.players.map((player) =>
+                  player._id === playerId
+                    ? { ...player, goals: response.data.player.goals }
+                    : player
+                ),
+              }
+            : team
+        ),
+        isLoading: false,
+      }));
+
+      return response.data;
+    } catch (error) {
+      const message = error.response?.data?.message || "Failed to reverse goal";
+      set({
+        error: message,
+        isLoading: false,
+      });
+      throw new Error(message);
+    }
+  },
+
+  /**
+   * Record a penalty for a player
+   * @param {string} teamId - The team ID
+   * @param {string} playerId - The player ID
+   * @param {string} gameId - The game ID
+   * @returns {Object} Response data with updated player info
+   */
+  recordPlayerPenalty: async (teamId, playerId, gameId) => {
+    set({ error: null, isLoading: true });
+
+    try {
+      const response = await recordPlayerPenaltyRequest(teamId, playerId, gameId);
+
+      // Update the team with the player's new penalty count
+      set((state) => ({
+        teams: state.teams.map((team) =>
+          team._id === teamId
+            ? {
+                ...team,
+                players: team.players.map((player) =>
+                  player._id === playerId
+                    ? { ...player, penTaken: response.data.player.penTaken }
+                    : player
+                ),
+              }
+            : team
+        ),
+        isLoading: false,
+      }));
+
+      return response.data;
+    } catch (error) {
+      const message = error.response?.data?.message || "Failed to record penalty";
+      set({
+        error: message,
+        isLoading: false,
+      });
+      throw new Error(message);
+    }
+  },
+
+  /**
+   * Reverse a penalty for a player
+   * @param {string} teamId - The team ID
+   * @param {string} playerId - The player ID
+   * @param {string} gameId - The game ID
+   * @returns {Object} Response data with updated player info
+   */
+  reversePlayerPenalty: async (teamId, playerId, gameId) => {
+    set({ error: null, isLoading: true });
+
+    try {
+      const response = await reversePlayerPenaltyRequest(teamId, playerId, gameId);
+
+      // Update the team with the player's new penalty count
+      set((state) => ({
+        teams: state.teams.map((team) =>
+          team._id === teamId
+            ? {
+                ...team,
+                players: team.players.map((player) =>
+                  player._id === playerId
+                    ? { ...player, penTaken: response.data.player.penTaken }
+                    : player
+                ),
+              }
+            : team
+        ),
+        isLoading: false,
+      }));
+
+      return response.data;
+    } catch (error) {
+      const message = error.response?.data?.message || "Failed to reverse penalty";
+      set({
+        error: message,
+        isLoading: false,
+      });
       throw new Error(message);
     }
   },

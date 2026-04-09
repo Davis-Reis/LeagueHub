@@ -774,6 +774,448 @@ const searchPlayers = async (req, res) => {
     });
   }
 };
+const recordPlayerGoal = async (req, res) => {
+  const { teamId, playerId } = req.params;
+  const { gameId } = req.body;
+
+  // Validate IDs
+  if (!isValidObjectId(teamId)) {
+    return res
+      .status(400)
+      .json({ success: false, message: "Invalid team id." });
+  }
+
+  if (!isValidObjectId(playerId)) {
+    return res
+      .status(400)
+      .json({ success: false, message: "Invalid player id." });
+  }
+
+  if (!isValidObjectId(gameId)) {
+    return res
+      .status(400)
+      .json({ success: false, message: "Invalid game id." });
+  }
+
+  try {
+    const team = await Team.findById(teamId);
+    if (!team || !team.isActive) {
+      return res
+        .status(404)
+        .json({ success: false, message: "Team not found." });
+    }
+
+    // Find the player in the team's roster
+    const player = team.players.id(playerId);
+    if (!player) {
+      return res
+        .status(404)
+        .json({ success: false, message: "Player not found in team." });
+    }
+
+    // Import Game model here to avoid circular dependencies
+    const Game = require("../models/games.model");
+    const game = await Game.findById(gameId);
+    if (!game) {
+      return res
+        .status(404)
+        .json({ success: false, message: "Game not found." });
+    }
+
+    // Determine which team scored and update the game score
+    let isHomeTeam = false;
+    if (game.homeTeam.toString() === teamId) {
+      game.scoreHome += 1;
+      isHomeTeam = true;
+    } else if (game.awayTeam.toString() === teamId) {
+      game.scoreAway += 1;
+      isHomeTeam = false;
+    } else {
+      return res
+        .status(400)
+        .json({ success: false, message: "Team is not playing in this game." });
+    }
+
+    // Increment player's goal count
+    player.goals += 1;
+
+    // Record the goal event in the game's event log
+    game.eventLog.push({
+      type: "goal",
+      team: isHomeTeam ? "home" : "away",
+      playerId: player._id,
+      oldScore: {
+        home: game.scoreHome - 1,
+        away: game.scoreAway - (isHomeTeam ? 0 : 1),
+      },
+      newScore: {
+        home: game.scoreHome,
+        away: game.scoreAway,
+      },
+      description: `${player.name} scored for ${team.name} (${game.scoreHome}-${game.scoreAway})`,
+    });
+
+    // Save both team and game
+    await team.save();
+    await game.save();
+
+    return res.status(200).json({
+      success: true,
+      message: "Goal recorded successfully.",
+      player: {
+        _id: player._id,
+        name: player.name,
+        goals: player.goals,
+      },
+      game: {
+        _id: game._id,
+        scoreHome: game.scoreHome,
+        scoreAway: game.scoreAway,
+      },
+    });
+  } catch (error) {
+    return res.status(500).json({
+      success: false,
+      message: "Server error! Please try again.",
+      error: error.message,
+    });
+  }
+};
+
+/**
+ * POST /api/teams/:teamId/players/:playerId/reverse-goal
+ * Reverse a goal for a player and update the corresponding game score
+ *
+ * Required: gameId in request body
+ * Decrements player's goals count and the appropriate team's score in the game
+ */
+const reversePlayerGoal = async (req, res) => {
+  const { teamId, playerId } = req.params;
+  const { gameId } = req.body;
+
+  // Validate IDs
+  if (!isValidObjectId(teamId)) {
+    return res
+      .status(400)
+      .json({ success: false, message: "Invalid team id." });
+  }
+
+  if (!isValidObjectId(playerId)) {
+    return res
+      .status(400)
+      .json({ success: false, message: "Invalid player id." });
+  }
+
+  if (!isValidObjectId(gameId)) {
+    return res
+      .status(400)
+      .json({ success: false, message: "Invalid game id." });
+  }
+
+  try {
+    const team = await Team.findById(teamId);
+    if (!team || !team.isActive) {
+      return res
+        .status(404)
+        .json({ success: false, message: "Team not found." });
+    }
+
+    // Find the player in the team's roster
+    const player = team.players.id(playerId);
+    if (!player) {
+      return res
+        .status(404)
+        .json({ success: false, message: "Player not found in team." });
+    }
+
+    // Check if player has goals to reverse
+    if (player.goals <= 0) {
+      return res
+        .status(400)
+        .json({ success: false, message: "Player has no goals to reverse." });
+    }
+
+    // Import Game model here to avoid circular dependencies
+    const Game = require("../models/games.model");
+    const game = await Game.findById(gameId);
+    if (!game) {
+      return res
+        .status(404)
+        .json({ success: false, message: "Game not found." });
+    }
+
+    // Determine which team scored and update the game score
+    let isHomeTeam = false;
+    if (game.homeTeam.toString() === teamId) {
+      if (game.scoreHome <= 0) {
+        return res
+          .status(400)
+          .json({ success: false, message: "Cannot reverse goal: home team score is already 0." });
+      }
+      game.scoreHome -= 1;
+      isHomeTeam = true;
+    } else if (game.awayTeam.toString() === teamId) {
+      if (game.scoreAway <= 0) {
+        return res
+          .status(400)
+          .json({ success: false, message: "Cannot reverse goal: away team score is already 0." });
+      }
+      game.scoreAway -= 1;
+      isHomeTeam = false;
+    } else {
+      return res
+        .status(400)
+        .json({ success: false, message: "Team is not playing in this game." });
+    }
+
+    // Decrement player's goal count
+    player.goals -= 1;
+
+    // Record the goal reversal event in the game's event log
+    game.eventLog.push({
+      type: "goal_reversed",
+      team: isHomeTeam ? "home" : "away",
+      playerId: player._id,
+      oldScore: {
+        home: game.scoreHome + 1,
+        away: game.scoreAway + (isHomeTeam ? 0 : 1),
+      },
+      newScore: {
+        home: game.scoreHome,
+        away: game.scoreAway,
+      },
+      description: `Goal reversed for ${player.name} from ${team.name} (${game.scoreHome}-${game.scoreAway})`,
+    });
+
+    // Save both team and game
+    await team.save();
+    await game.save();
+
+    return res.status(200).json({
+      success: true,
+      message: "Goal reversed successfully.",
+      player: {
+        _id: player._id,
+        name: player.name,
+        goals: player.goals,
+      },
+      game: {
+        _id: game._id,
+        scoreHome: game.scoreHome,
+        scoreAway: game.scoreAway,
+      },
+    });
+  } catch (error) {
+    return res.status(500).json({
+      success: false,
+      message: "Server error! Please try again.",
+      error: error.message,
+    });
+  }
+};
+
+/**
+ * POST /api/teams/:teamId/players/:playerId/penalty
+ * Record a penalty for a player
+ *
+ * Required: gameId in request body
+ * Increments player's penTaken count
+ */
+const recordPlayerPenalty = async (req, res) => {
+  const { teamId, playerId } = req.params;
+  const { gameId } = req.body;
+
+  // Validate IDs
+  if (!isValidObjectId(teamId)) {
+    return res
+      .status(400)
+      .json({ success: false, message: "Invalid team id." });
+  }
+
+  if (!isValidObjectId(playerId)) {
+    return res
+      .status(400)
+      .json({ success: false, message: "Invalid player id." });
+  }
+
+  if (!isValidObjectId(gameId)) {
+    return res
+      .status(400)
+      .json({ success: false, message: "Invalid game id." });
+  }
+
+  try {
+    const team = await Team.findById(teamId);
+    if (!team || !team.isActive) {
+      return res
+        .status(404)
+        .json({ success: false, message: "Team not found." });
+    }
+
+    // Find the player in the team's roster
+    const player = team.players.id(playerId);
+    if (!player) {
+      return res
+        .status(404)
+        .json({ success: false, message: "Player not found in team." });
+    }
+
+    // Import Game model here to avoid circular dependencies
+    const Game = require("../models/games.model");
+    const game = await Game.findById(gameId);
+    if (!game) {
+      return res
+        .status(404)
+        .json({ success: false, message: "Game not found." });
+    }
+
+    // Check if team is playing in this game
+    const isHomeTeam = game.homeTeam.toString() === teamId;
+    const isAwayTeam = game.awayTeam.toString() === teamId;
+    if (!isHomeTeam && !isAwayTeam) {
+      return res
+        .status(400)
+        .json({ success: false, message: "Team is not playing in this game." });
+    }
+
+    // Increment player's penalty count
+    player.penTaken += 1;
+
+    // Record the penalty event in the game's event log
+    game.eventLog.push({
+      type: "penalty",
+      team: isHomeTeam ? "home" : "away",
+      playerId: player._id,
+      description: `${player.name} received a penalty for ${team.name}`,
+    });
+
+    // Save both team and game
+    await team.save();
+    await game.save();
+
+    return res.status(200).json({
+      success: true,
+      message: "Penalty recorded successfully.",
+      player: {
+        _id: player._id,
+        name: player.name,
+        penTaken: player.penTaken,
+      },
+    });
+  } catch (error) {
+    return res.status(500).json({
+      success: false,
+      message: "Server error! Please try again.",
+      error: error.message,
+    });
+  }
+};
+
+/**
+ * POST /api/teams/:teamId/players/:playerId/reverse-penalty
+ * Reverse a penalty for a player
+ *
+ * Required: gameId in request body
+ * Decrements player's penTaken count
+ */
+const reversePlayerPenalty = async (req, res) => {
+  const { teamId, playerId } = req.params;
+  const { gameId } = req.body;
+
+  // Validate IDs
+  if (!isValidObjectId(teamId)) {
+    return res
+      .status(400)
+      .json({ success: false, message: "Invalid team id." });
+  }
+
+  if (!isValidObjectId(playerId)) {
+    return res
+      .status(400)
+      .json({ success: false, message: "Invalid player id." });
+  }
+
+  if (!isValidObjectId(gameId)) {
+    return res
+      .status(400)
+      .json({ success: false, message: "Invalid game id." });
+  }
+
+  try {
+    const team = await Team.findById(teamId);
+    if (!team || !team.isActive) {
+      return res
+        .status(404)
+        .json({ success: false, message: "Team not found." });
+    }
+
+    // Find the player in the team's roster
+    const player = team.players.id(playerId);
+    if (!player) {
+      return res
+        .status(404)
+        .json({ success: false, message: "Player not found in team." });
+    }
+
+    // Check if player has penalties to reverse
+    if (player.penTaken <= 0) {
+      return res
+        .status(400)
+        .json({ success: false, message: "Player has no penalties to reverse." });
+    }
+
+    // Import Game model here to avoid circular dependencies
+    const Game = require("../models/games.model");
+    const game = await Game.findById(gameId);
+    if (!game) {
+      return res
+        .status(404)
+        .json({ success: false, message: "Game not found." });
+    }
+
+    // Check if team is playing in this game
+    const isHomeTeam = game.homeTeam.toString() === teamId;
+    const isAwayTeam = game.awayTeam.toString() === teamId;
+    if (!isHomeTeam && !isAwayTeam) {
+      return res
+        .status(400)
+        .json({ success: false, message: "Team is not playing in this game." });
+    }
+
+    // Decrement player's penalty count
+    player.penTaken -= 1;
+
+    // Record the penalty reversal event in the game's event log
+    game.eventLog.push({
+      type: "penalty_reversed",
+      team: isHomeTeam ? "home" : "away",
+      playerId: player._id,
+      description: `Penalty reversed for ${player.name} from ${team.name}`,
+    });
+
+    // Save both team and game
+    await team.save();
+    await game.save();
+
+    return res.status(200).json({
+      success: true,
+      message: "Penalty reversed successfully.",
+      player: {
+        _id: player._id,
+        name: player.name,
+        penTaken: player.penTaken,
+      },
+    });
+  } catch (error) {
+    return res.status(500).json({
+      success: false,
+      message: "Server error! Please try again.",
+      error: error.message,
+    });
+  }
+};
+
+// Export all controller functions for use in routes
 
 // Export all controller functions for use in routes
 module.exports = {
@@ -788,4 +1230,8 @@ module.exports = {
   getMyTeams,
   leaveTeam,
   searchPlayers,
+  recordPlayerGoal,
+  reversePlayerGoal,
+  recordPlayerPenalty,
+  reversePlayerPenalty,
 };

@@ -42,9 +42,9 @@ const getGamesByLeagueId = async (req, res) => {
 
     // Get games
     const games = await Game.find({ league: leagueId })
-      .populate("homeTeam", "name teamName players")
-      .populate("awayTeam", "name teamName players")
-      .populate("byeTeam", "name teamName")
+      .populate("homeTeam", "name teamName coach players")
+      .populate("awayTeam", "name teamName coach players")
+      .populate("byeTeam", "name teamName coach players")
       .sort({ week: 1, createdAt: 1 });
 
     const seasonStart = new Date(league.seasonStart);
@@ -250,9 +250,9 @@ const generateSchedule = async (req, res) => {
 
     // Populate team names for response
     const populatedGames = await Game.find({ league: leagueId })
-      .populate("homeTeam", "name coach players")
-      .populate("awayTeam", "name coach players")
-      .populate("byeTeam", "name")
+      .populate("homeTeam", "name teamName coach players")
+      .populate("awayTeam", "name teamName coach players")
+      .populate("byeTeam", "name teamName coach players")
       .sort({ gameDate: 1, round: 1, createdAt: 1 });
 
     return res.status(201).json({
@@ -299,8 +299,8 @@ const getUpcomingGames = async (req, res) => {
       isByeMatch: false,
       gameDate: { $gte: now },
     })
-      .populate("homeTeam", "name coach players")
-      .populate("awayTeam", "name coach players")
+      .populate("homeTeam", "name teamName coach players")
+      .populate("awayTeam", "name teamName coach players")
       .sort({ gameDate: 1 })
       .limit(parseInt(limit));
 
@@ -350,8 +350,8 @@ const updateGameScore = async (req, res) => {
 
     // Return populated game
     const updatedGame = await Game.findById(gameId)
-      .populate("homeTeam", "name coach players")
-      .populate("awayTeam", "name coach players");
+      .populate("homeTeam", "name teamName coach players")
+      .populate("awayTeam", "name teamName coach players");
 
     return res.status(200).json({
       success: true,
@@ -443,9 +443,9 @@ const updateGameDetails = async (req, res) => {
     await game.save();
 
     const updatedGame = await Game.findById(gameId)
-      .populate("homeTeam", "name coach players")
-      .populate("awayTeam", "name coach players")
-      .populate("byeTeam", "name");
+      .populate("homeTeam", "name teamName coach players")
+      .populate("awayTeam", "name teamName coach players")
+      .populate("byeTeam", "name teamName coach players");
 
     return res.status(200).json({
       success: true,
@@ -528,8 +528,8 @@ const startLiveGame = async (req, res) => {
     await game.save();
 
     const updatedGame = await Game.findById(gameId)
-      .populate("homeTeam", "name coach players")
-      .populate("awayTeam", "name coach players")
+      .populate("homeTeam", "name teamName coach players")
+      .populate("awayTeam", "name teamName coach players")
       .populate("league", "name sportType");
 
     return res.status(200).json({
@@ -580,8 +580,8 @@ const endLiveGame = async (req, res) => {
     await game.save();
 
     const updatedGame = await Game.findById(gameId)
-      .populate("homeTeam", "name coach players")
-      .populate("awayTeam", "name coach players")
+      .populate("homeTeam", "name teamName coach players")
+      .populate("awayTeam", "name teamName coach players")
       .populate("league", "name sportType");
 
     return res.status(200).json({
@@ -605,8 +605,8 @@ const endLiveGame = async (req, res) => {
 const getLiveGames = async (req, res) => {
   try {
     const liveGames = await Game.find({ status: "live" })
-      .populate("homeTeam", "name coach players")
-      .populate("awayTeam", "name coach players")
+      .populate("homeTeam", "name teamName coach players")
+      .populate("awayTeam", "name teamName coach players")
       .populate("league", "name sportType")
       .sort({ updatedAt: -1 });
 
@@ -687,8 +687,8 @@ const addGameEvent = async (req, res) => {
     await game.save();
 
     const updatedGame = await Game.findById(gameId)
-      .populate("homeTeam", "name coach players")
-      .populate("awayTeam", "name coach players")
+      .populate("homeTeam", "name teamName coach players")
+      .populate("awayTeam", "name teamName coach players")
       .populate("league", "name sportType");
 
     return res.status(200).json({
@@ -759,8 +759,8 @@ const removeGameEvent = async (req, res) => {
     await game.save();
 
     const updatedGame = await Game.findById(gameId)
-      .populate("homeTeam", "name coach players")
-      .populate("awayTeam", "name coach players")
+      .populate("homeTeam", "name teamName coach players")
+      .populate("awayTeam", "name teamName coach players")
       .populate("league", "name sportType");
 
     return res.status(200).json({
@@ -770,6 +770,56 @@ const removeGameEvent = async (req, res) => {
     });
   } catch (error) {
     console.error("Remove game event error:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Server error! Please try again.",
+    });
+  }
+};
+
+
+
+/**
+ * GET /api/games/:gameId/events
+ * Get event log for a specific game (sorted newest first)
+ */
+const getGameEvents = async (req, res) => {
+  try {
+    const { gameId } = req.params;
+
+    if (!isValidObjectId(gameId)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid game id.",
+      });
+    }
+
+    const game = await Game.findById(gameId)
+      .populate("homeTeam", "name teamName coach players")
+      .populate("awayTeam", "name teamName coach players")
+      .populate("league", "name sportType");
+
+    if (!game) {
+      return res.status(404).json({
+        success: false,
+        message: "Game not found.",
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      game: {
+        _id: game._id,
+        homeTeam: game.homeTeam,
+        awayTeam: game.awayTeam,
+        league: game.league,
+      },
+      events: game.eventLog.sort(
+        (a, b) => new Date(b.timestamp) - new Date(a.timestamp),
+      ),
+    });
+  } catch (error) {
+    console.error("Get game events error:", error);
     return res.status(500).json({
       success: false,
       message: "Server error! Please try again.",
@@ -789,4 +839,5 @@ module.exports = {
   getLiveGames,
   addGameEvent,
   removeGameEvent,
+  getGameEvents,
 };
