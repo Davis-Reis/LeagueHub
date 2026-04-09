@@ -7,6 +7,8 @@
  * GET    /api/games/leagues/:leagueId           - Get all games for a league
  * POST   /api/games/leagues/:leagueId/generate  - Generate round-robin schedule
  * GET    /api/games/leagues/:leagueId/upcoming  - Get upcoming games
+ * GET    /api/games/leagues/:leagueId/standings/public - League table (no auth)
+ * GET    /api/games/leagues/:leagueId/public - Games list for public preview (no auth)
  * DELETE /api/games/leagues/:leagueId           - Clear all games for a league
  * PUT    /api/games/:gameId/score               - Update game score
  */
@@ -19,6 +21,7 @@ const {
   getGamesByLeagueId,
   generateSchedule,
   getUpcomingGames,
+  getLeagueStandings,
   updateGameScore,
   updateGameDetails,
   clearSchedule,
@@ -32,6 +35,12 @@ const {
 const { verifyLeagueRole } = require("../middlewares/verifyLeagueRole");
 
 const router = express.Router();
+
+// Public league standings (no auth — for /leagues/:id preview and spectators)
+router.get("/leagues/:leagueId/standings/public", getLeagueStandings);
+
+// Public schedule listing for league preview page
+router.get("/leagues/:leagueId/public", getGamesByLeagueId);
 
 // Get all games for a league
 router.get(
@@ -56,6 +65,14 @@ router.get(
   verifyToken,
   requireVerified,
   getUpcomingGames,
+);
+
+// League standings (table)
+router.get(
+  "/leagues/:leagueId/standings",
+  verifyToken,
+  requireVerified,
+  getLeagueStandings,
 );
 
 // Clear all games for a league

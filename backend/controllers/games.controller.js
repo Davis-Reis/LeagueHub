@@ -317,6 +317,123 @@ const getUpcomingGames = async (req, res) => {
   }
 };
 
+const POINTS_PER_WIN = 3;
+const POINTS_PER_TIE = 1;
+
+/**
+ * GET /api/games/leagues/:leagueId/standings
+ * League table: rank teams by points, then goal difference, then goals scored.
+ * Only completed head-to-head games count (bye weeks excluded).
+ */
+const getLeagueStandings = async (req, res) => {
+  try {
+    const { leagueId } = req.params;
+
+    if (!isValidObjectId(leagueId)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid league id.",
+      });
+    }
+
+    const league = await League.findById(leagueId);
+    if (!league) {
+      return res.status(404).json({
+        success: false,
+        message: "League not found.",
+      });
+    }
+
+    const teamDocs = await Team.find({ league: leagueId, isActive: true }).sort({
+      name: 1,
+    });
+
+    const rows = {};
+    for (const t of teamDocs) {
+      rows[t._id.toString()] = {
+        team: { _id: t._id, name: t.name },
+        played: 0,
+        wins: 0,
+        losses: 0,
+        ties: 0,
+        goalsFor: 0,
+        goalsAgainst: 0,
+        points: 0,
+      };
+    }
+
+    const completedGames = await Game.find({
+      league: leagueId,
+      status: "completed",
+      isByeMatch: false,
+      homeTeam: { $ne: null },
+      awayTeam: { $ne: null },
+    }).lean();
+
+    for (const g of completedGames) {
+      const homeId = g.homeTeam.toString();
+      const awayId = g.awayTeam.toString();
+      if (!rows[homeId] || !rows[awayId]) continue;
+
+      const sh = Number(g.scoreHome) || 0;
+      const sa = Number(g.scoreAway) || 0;
+
+      rows[homeId].played += 1;
+      rows[awayId].played += 1;
+      rows[homeId].goalsFor += sh;
+      rows[homeId].goalsAgainst += sa;
+      rows[awayId].goalsFor += sa;
+      rows[awayId].goalsAgainst += sh;
+
+      if (sh > sa) {
+        rows[homeId].wins += 1;
+        rows[homeId].points += POINTS_PER_WIN;
+        rows[awayId].losses += 1;
+      } else if (sa > sh) {
+        rows[awayId].wins += 1;
+        rows[awayId].points += POINTS_PER_WIN;
+        rows[homeId].losses += 1;
+      } else {
+        rows[homeId].ties += 1;
+        rows[awayId].ties += 1;
+        rows[homeId].points += POINTS_PER_TIE;
+        rows[awayId].points += POINTS_PER_TIE;
+      }
+    }
+
+    const standings = Object.values(rows)
+      .map((row) => ({
+        ...row,
+        goalDifference: row.goalsFor - row.goalsAgainst,
+      }))
+      .sort((a, b) => {
+        if (b.points !== a.points) return b.points - a.points;
+        if (b.goalDifference !== a.goalDifference) {
+          return b.goalDifference - a.goalDifference;
+        }
+        if (b.goalsFor !== a.goalsFor) return b.goalsFor - a.goalsFor;
+        return (a.team.name || "").localeCompare(b.team.name || "", undefined, {
+          sensitivity: "base",
+        });
+      })
+      .map((row, index) => ({ rank: index + 1, ...row }));
+
+    return res.status(200).json({
+      success: true,
+      league: { _id: league._id, name: league.name },
+      pointsPerWin: POINTS_PER_WIN,
+      pointsPerTie: POINTS_PER_TIE,
+      standings,
+    });
+  } catch (error) {
+    console.error("Get league standings error:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Server error! Please try again.",
+    });
+  }
+};
+
 /**
  * PUT /api/games/:gameId/score
  * Update the score for a game
@@ -831,6 +948,7 @@ module.exports = {
   getGamesByLeagueId,
   generateSchedule,
   getUpcomingGames,
+  getLeagueStandings,
   updateGameScore,
   updateGameDetails,
   clearSchedule,

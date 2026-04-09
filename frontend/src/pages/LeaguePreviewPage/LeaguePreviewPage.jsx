@@ -8,7 +8,8 @@
  * - List of all teams with expandable roster views
  * - Coach and player information for each team
  * 
- * This is a read-only view accessible to all authenticated users.
+ * Read-only view; league info is public. Standings use a public API so
+ * spectators can see the table without logging in.
  * Route: /leagues/:leagueId
  */
 
@@ -17,9 +18,11 @@ import { useParams, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import Navbar from "../../components/Navbar";
 import { useLeagueStore } from "../../stores/league.store";
-import { useTeamStore } from "../../stores/team.store";
-import { useGameStore } from "../../stores/game.store";
-import { useShallow } from "zustand/react/shallow";
+import {
+  getLeagueStandingsPublicRequest,
+  getGamesByLeagueIdPublicRequest,
+} from "../../apis/game.api";
+import { getLeagueTeamsPublicRequest } from "../../apis/team.api";
 
 /**
  * LeaguePreviewPage component
@@ -31,22 +34,11 @@ const LeaguePreviewPage = () => {
   const [league, setLeague] = useState(null);
   const [loading, setLoading] = useState(true);
   const [expandedTeam, setExpandedTeam] = useState(null);
+  const [publicStandings, setPublicStandings] = useState([]);
+  const [previewTeams, setPreviewTeams] = useState([]);
+  const [previewGames, setPreviewGames] = useState([]);
 
   const { getLeagueById } = useLeagueStore();
-
-  const { teams, getLeagueTeams } = useTeamStore(
-    useShallow((state) => ({
-      teams: state.teams,
-      getLeagueTeams: state.getLeagueTeams,
-    }))
-  );
-
-  const { games, getGamesByLeagueId } = useGameStore(
-    useShallow((state) => ({
-      games: state.games,
-      getGamesByLeagueId: state.getGamesByLeagueId,
-    }))
-  );
 
   useEffect(() => {
     const fetchData = async () => {
@@ -54,8 +46,30 @@ const LeaguePreviewPage = () => {
         setLoading(true);
         const leagueData = await getLeagueById(leagueId);
         setLeague(leagueData);
-        await getLeagueTeams(leagueId);
-        await getGamesByLeagueId(leagueId);
+
+        const [stRes, teamsRes, gamesRes] = await Promise.allSettled([
+          getLeagueStandingsPublicRequest(leagueId),
+          getLeagueTeamsPublicRequest(leagueId),
+          getGamesByLeagueIdPublicRequest(leagueId),
+        ]);
+
+        if (stRes.status === "fulfilled") {
+          setPublicStandings(stRes.value.data.standings || []);
+        } else {
+          setPublicStandings([]);
+        }
+
+        if (teamsRes.status === "fulfilled") {
+          setPreviewTeams(teamsRes.value.data.teams || []);
+        } else {
+          setPreviewTeams([]);
+        }
+
+        if (gamesRes.status === "fulfilled") {
+          setPreviewGames(gamesRes.value.data.games || []);
+        } else {
+          setPreviewGames([]);
+        }
       } catch (error) {
         toast.error("Failed to load league");
         navigate("/leagues");
@@ -71,7 +85,10 @@ const LeaguePreviewPage = () => {
     setExpandedTeam(expandedTeam === teamId ? null : teamId);
   };
 
-  const totalPlayers = teams.reduce((acc, t) => acc + (t.players?.length || 0), 0);
+  const totalPlayers = previewTeams.reduce(
+    (acc, t) => acc + (t.players?.length || 0),
+    0,
+  );
 
   if (loading) {
     return (
@@ -219,7 +236,7 @@ const LeaguePreviewPage = () => {
                     color: "var(--green)",
                   }}
                 >
-                  {teams.length}
+                  {previewTeams.length}
                 </div>
               </div>
 
@@ -265,7 +282,7 @@ const LeaguePreviewPage = () => {
                     color: "var(--green)",
                   }}
                 >
-                  {games.filter((g) => !g.isByeMatch).length}
+                  {previewGames.filter((g) => !g.isByeMatch).length}
                 </div>
               </div>
 
@@ -304,8 +321,154 @@ const LeaguePreviewPage = () => {
           </div>
         </div>
 
+        {/* Standings — public API, visible even when other sections need login */}
+        {publicStandings.length > 0 && (
+          <div
+            style={{
+              background: "var(--charcoal)",
+              border: "1px solid var(--grey)",
+              marginBottom: "2rem",
+              overflow: "hidden",
+            }}
+          >
+            <div
+              style={{
+                padding: "1.25rem 1.5rem",
+                borderBottom: "1px solid var(--grey)",
+              }}
+            >
+              <h2
+                style={{
+                  fontFamily: "'Bebas Neue', sans-serif",
+                  fontSize: "1.25rem",
+                  letterSpacing: "0.05em",
+                  margin: 0,
+                  marginBottom: "0.5rem",
+                }}
+              >
+                LEAGUE <span style={{ color: "var(--green)" }}>STANDINGS</span>
+              </h2>
+              <p
+                style={{
+                  fontSize: "0.75rem",
+                  color: "var(--white-muted)",
+                  margin: 0,
+                }}
+              >
+                Points: 3 win, 1 draw. Sorted by points, then goal difference,
+                then goals scored. Completed games only.
+              </p>
+            </div>
+            <div style={{ overflowX: "auto" }}>
+              <table
+                style={{
+                  width: "100%",
+                  borderCollapse: "collapse",
+                  fontSize: "0.875rem",
+                }}
+              >
+                <thead>
+                  <tr
+                    style={{
+                      borderBottom: "1px solid var(--grey)",
+                      color: "var(--white-muted)",
+                      textAlign: "left",
+                    }}
+                  >
+                    <th style={{ padding: "0.75rem 1rem", width: "3rem" }}>#</th>
+                    <th style={{ padding: "0.75rem 1rem" }}>Team</th>
+                    <th style={{ padding: "0.75rem 0.5rem", textAlign: "center" }}>
+                      GP
+                    </th>
+                    <th style={{ padding: "0.75rem 0.5rem", textAlign: "center" }}>
+                      W
+                    </th>
+                    <th style={{ padding: "0.75rem 0.5rem", textAlign: "center" }}>
+                      D
+                    </th>
+                    <th style={{ padding: "0.75rem 0.5rem", textAlign: "center" }}>
+                      L
+                    </th>
+                    <th style={{ padding: "0.75rem 0.5rem", textAlign: "center" }}>
+                      GF
+                    </th>
+                    <th style={{ padding: "0.75rem 0.5rem", textAlign: "center" }}>
+                      GA
+                    </th>
+                    <th style={{ padding: "0.75rem 0.5rem", textAlign: "center" }}>
+                      GD
+                    </th>
+                    <th
+                      style={{
+                        padding: "0.75rem 1rem",
+                        textAlign: "center",
+                        color: "var(--green)",
+                      }}
+                    >
+                      Pts
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {publicStandings.map((row) => (
+                    <tr
+                      key={row.team._id}
+                      style={{ borderBottom: "1px solid var(--grey)" }}
+                    >
+                      <td
+                        style={{
+                          padding: "0.85rem 1rem",
+                          fontFamily: "'Bebas Neue', sans-serif",
+                          color: "var(--green)",
+                        }}
+                      >
+                        {row.rank}
+                      </td>
+                      <td style={{ padding: "0.85rem 1rem", fontWeight: 600 }}>
+                        {row.team.name}
+                      </td>
+                      <td style={{ padding: "0.85rem 0.5rem", textAlign: "center" }}>
+                        {row.played}
+                      </td>
+                      <td style={{ padding: "0.85rem 0.5rem", textAlign: "center" }}>
+                        {row.wins}
+                      </td>
+                      <td style={{ padding: "0.85rem 0.5rem", textAlign: "center" }}>
+                        {row.ties}
+                      </td>
+                      <td style={{ padding: "0.85rem 0.5rem", textAlign: "center" }}>
+                        {row.losses}
+                      </td>
+                      <td style={{ padding: "0.85rem 0.5rem", textAlign: "center" }}>
+                        {row.goalsFor}
+                      </td>
+                      <td style={{ padding: "0.85rem 0.5rem", textAlign: "center" }}>
+                        {row.goalsAgainst}
+                      </td>
+                      <td style={{ padding: "0.85rem 0.5rem", textAlign: "center" }}>
+                        {row.goalDifference > 0 ? "+" : ""}
+                        {row.goalDifference}
+                      </td>
+                      <td
+                        style={{
+                          padding: "0.85rem 1rem",
+                          textAlign: "center",
+                          fontFamily: "'Bebas Neue', sans-serif",
+                          color: "var(--green)",
+                        }}
+                      >
+                        {row.points}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+
         {/* Upcoming Games Section */}
-        {games.length > 0 && (
+        {previewGames.length > 0 && (
           <div
             style={{
               background: "var(--charcoal)",
@@ -332,13 +495,13 @@ const LeaguePreviewPage = () => {
                 UPCOMING <span style={{ color: "var(--green)" }}>GAMES</span>
               </h2>
               <span style={{ fontSize: "0.75rem", color: "var(--white-muted)" }}>
-                {games.filter((g) => g.status === "scheduled" && !g.isByeMatch).length} scheduled
+                {previewGames.filter((g) => g.status === "scheduled" && !g.isByeMatch).length} scheduled
               </span>
             </div>
 
             <div>
               {/* Filter to upcoming games only */}
-              {games
+              {previewGames
                 .filter((g) => g.status === "scheduled" && !g.isByeMatch)
                 .slice(0, 5)
                 .map((game, idx, arr) => (
@@ -485,7 +648,7 @@ const LeaguePreviewPage = () => {
                 ))}
 
               {/* Show completed games count if any */}
-              {games.filter((g) => g.status === "completed").length > 0 && (
+              {previewGames.filter((g) => g.status === "completed").length > 0 && (
                 <div
                   style={{
                     padding: "1rem 1.5rem",
@@ -495,12 +658,12 @@ const LeaguePreviewPage = () => {
                     color: "var(--white-muted)",
                   }}
                 >
-                  {games.filter((g) => g.status === "completed").length} game(s) completed
+                  {previewGames.filter((g) => g.status === "completed").length} game(s) completed
                 </div>
               )}
 
               {/* Empty state for no upcoming games */}
-              {games.filter((g) => g.status === "scheduled" && !g.isByeMatch).length === 0 && (
+              {previewGames.filter((g) => g.status === "scheduled" && !g.isByeMatch).length === 0 && (
                 <div
                   style={{
                     padding: "2rem 1.5rem",
@@ -540,7 +703,7 @@ const LeaguePreviewPage = () => {
             </h2>
           </div>
 
-          {teams.length === 0 ? (
+          {previewTeams.length === 0 ? (
             <div
               style={{
                 padding: "4rem 2rem",
@@ -564,11 +727,14 @@ const LeaguePreviewPage = () => {
             </div>
           ) : (
             <div>
-              {teams.map((team, index) => (
+              {previewTeams.map((team, index) => (
                 <div
                   key={team._id}
                   style={{
-                    borderBottom: index < teams.length - 1 ? "1px solid var(--grey)" : "none",
+                    borderBottom:
+                      index < previewTeams.length - 1
+                        ? "1px solid var(--grey)"
+                        : "none",
                   }}
                 >
                   {/* Team Header */}

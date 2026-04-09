@@ -11,6 +11,10 @@ import API from "../libs/axios";
 export const getLeagueTeamsRequest = (leagueId) =>
   API.get(`teams/league/${leagueId}`);
 
+/** League team list without auth (public league page) */
+export const getLeagueTeamsPublicRequest = (leagueId) =>
+  API.get(`teams/league/${leagueId}/public`);
+
 // Fetch a single team by its ID
 export const getTeamByIdRequest = (teamId) => API.get(`teams/${teamId}`);
 

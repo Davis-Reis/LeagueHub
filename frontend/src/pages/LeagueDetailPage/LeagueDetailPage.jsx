@@ -117,13 +117,16 @@ const LeagueDetailPage = () => {
 
   const { createLeagueInvite } = useLeagueInviteStore();
 
-  const { generateSchedule, getGamesByLeagueId, games } = useGameStore(
-    useShallow((state) => ({
-      generateSchedule: state.generateSchedule,
-      getGamesByLeagueId: state.getGamesByLeagueId,
-      games: state.games,
-    })),
-  );
+  const { generateSchedule, getGamesByLeagueId, getLeagueStandings, games, leagueStandings } =
+    useGameStore(
+      useShallow((state) => ({
+        generateSchedule: state.generateSchedule,
+        getGamesByLeagueId: state.getGamesByLeagueId,
+        getLeagueStandings: state.getLeagueStandings,
+        games: state.games,
+        leagueStandings: state.leagueStandings,
+      })),
+    );
 
   /**
    * Fetches league data, teams, and existing games from the API
@@ -156,6 +159,12 @@ const LeagueDetailPage = () => {
 
       // Fetch existing games/schedule
       await getGamesByLeagueId(leagueId);
+
+      try {
+        await getLeagueStandings(leagueId);
+      } catch {
+        /* standings are optional if the request fails */
+      }
     } catch (error) {
       toast.error("Failed to load league");
       navigate("/dashboard"); // Redirect back if league not found
@@ -603,6 +612,182 @@ const LeagueDetailPage = () => {
             </div>
           ))}
         </div>
+
+        {/* ============ League standings ============ */}
+        {teams.length > 0 && (
+          <div
+            style={{
+              background: "var(--charcoal)",
+              border: "1px solid var(--grey)",
+              marginBottom: "3rem",
+              overflow: "hidden",
+            }}
+          >
+            <div
+              style={{
+                padding: "1.25rem 1.5rem",
+                borderBottom: "1px solid var(--grey)",
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                flexWrap: "wrap",
+                gap: "0.75rem",
+              }}
+            >
+              <h2
+                style={{
+                  fontFamily: "'Bebas Neue', sans-serif",
+                  fontSize: "1.25rem",
+                  letterSpacing: "0.05em",
+                  margin: 0,
+                }}
+              >
+                STANDINGS
+              </h2>
+              <span
+                style={{ fontSize: "0.75rem", color: "var(--white-muted)" }}
+              >
+                Ranked by points, then goal difference, then goals scored. Points:
+                3 per win, 1 per draw. Only completed games count.
+              </span>
+            </div>
+            <div style={{ overflowX: "auto" }}>
+              <table
+                style={{
+                  width: "100%",
+                  borderCollapse: "collapse",
+                  fontSize: "0.875rem",
+                }}
+              >
+                <thead>
+                  <tr
+                    style={{
+                      borderBottom: "1px solid var(--grey)",
+                      color: "var(--white-muted)",
+                      textAlign: "left",
+                    }}
+                  >
+                    <th style={{ padding: "0.75rem 1rem", width: "3rem" }}>#</th>
+                    <th style={{ padding: "0.75rem 1rem" }}>Team</th>
+                    <th style={{ padding: "0.75rem 0.5rem", textAlign: "center" }}>
+                      GP
+                    </th>
+                    <th style={{ padding: "0.75rem 0.5rem", textAlign: "center" }}>
+                      W
+                    </th>
+                    <th style={{ padding: "0.75rem 0.5rem", textAlign: "center" }}>
+                      D
+                    </th>
+                    <th style={{ padding: "0.75rem 0.5rem", textAlign: "center" }}>
+                      L
+                    </th>
+                    <th style={{ padding: "0.75rem 0.5rem", textAlign: "center" }}>
+                      GF
+                    </th>
+                    <th style={{ padding: "0.75rem 0.5rem", textAlign: "center" }}>
+                      GA
+                    </th>
+                    <th style={{ padding: "0.75rem 0.5rem", textAlign: "center" }}>
+                      GD
+                    </th>
+                    <th
+                      style={{
+                        padding: "0.75rem 1rem",
+                        textAlign: "center",
+                        color: "var(--green)",
+                      }}
+                    >
+                      Pts
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {leagueStandings.length === 0 ? (
+                    <tr>
+                      <td
+                        colSpan={10}
+                        style={{
+                          padding: "2rem 1.5rem",
+                          textAlign: "center",
+                          color: "var(--white-muted)",
+                        }}
+                      >
+                        No completed games yet — standings update when games are
+                        marked complete.
+                      </td>
+                    </tr>
+                  ) : (
+                    leagueStandings.map((row) => (
+                      <tr
+                        key={row.team._id}
+                        style={{
+                          borderBottom: "1px solid var(--grey)",
+                          cursor: "pointer",
+                        }}
+                        onClick={() =>
+                          navigate(
+                            `/dashboard/league/${leagueId}/team/${row.team._id}`,
+                          )
+                        }
+                        onMouseEnter={(e) =>
+                          (e.currentTarget.style.background = "var(--slate)")
+                        }
+                        onMouseLeave={(e) =>
+                          (e.currentTarget.style.background = "transparent")
+                        }
+                      >
+                        <td
+                          style={{
+                            padding: "0.85rem 1rem",
+                            fontFamily: "'Bebas Neue', sans-serif",
+                            color: "var(--green)",
+                          }}
+                        >
+                          {row.rank}
+                        </td>
+                        <td style={{ padding: "0.85rem 1rem", fontWeight: 600 }}>
+                          {row.team.name}
+                        </td>
+                        <td style={{ padding: "0.85rem 0.5rem", textAlign: "center" }}>
+                          {row.played}
+                        </td>
+                        <td style={{ padding: "0.85rem 0.5rem", textAlign: "center" }}>
+                          {row.wins}
+                        </td>
+                        <td style={{ padding: "0.85rem 0.5rem", textAlign: "center" }}>
+                          {row.ties}
+                        </td>
+                        <td style={{ padding: "0.85rem 0.5rem", textAlign: "center" }}>
+                          {row.losses}
+                        </td>
+                        <td style={{ padding: "0.85rem 0.5rem", textAlign: "center" }}>
+                          {row.goalsFor}
+                        </td>
+                        <td style={{ padding: "0.85rem 0.5rem", textAlign: "center" }}>
+                          {row.goalsAgainst}
+                        </td>
+                        <td style={{ padding: "0.85rem 0.5rem", textAlign: "center" }}>
+                          {row.goalDifference > 0 ? "+" : ""}
+                          {row.goalDifference}
+                        </td>
+                        <td
+                          style={{
+                            padding: "0.85rem 1rem",
+                            textAlign: "center",
+                            fontFamily: "'Bebas Neue', sans-serif",
+                            color: "var(--green)",
+                          }}
+                        >
+                          {row.points}
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
 
         {/* ============ Teams List Section ============ */}
         <div

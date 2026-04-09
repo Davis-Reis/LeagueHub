@@ -6,6 +6,7 @@
  *
  * Routes:
  * POST   /league/:leagueId           - Create a new team (admin only)
+ * GET    /league/:leagueId/public    - Public team list (spectators)
  * GET    /league/:leagueId           - Get all teams in a league
  * GET    /:teamId                    - Get a single team by ID
  * PUT    /:teamId                    - Update team info (name, coach)
@@ -54,6 +55,9 @@ router.post(
   verifyLeagueRole(["admin"]),
   addTeam,
 );
+
+// Public roster listing for league preview / spectators
+router.get("/league/:leagueId/public", getLeagueTeams);
 
 //Get all teams for a league
 router.get("/league/:leagueId", verifyToken, requireVerified, getLeagueTeams);

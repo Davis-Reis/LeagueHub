@@ -14,6 +14,10 @@ import API from "../libs/axios";
 export const getGamesByLeagueIdRequest = (leagueId) =>
   API.get(`games/leagues/${leagueId}`);
 
+/** League games/schedule without auth (public league page) */
+export const getGamesByLeagueIdPublicRequest = (leagueId) =>
+  API.get(`games/leagues/${leagueId}/public`);
+
 /**
  * Generate a round-robin schedule for a league
  * @param {string} leagueId - The league's MongoDB ID
@@ -28,6 +32,17 @@ export const generateScheduleRequest = (leagueId) =>
  */
 export const getUpcomingGamesRequest = (leagueId, limit = 10) =>
   API.get(`games/leagues/${leagueId}/upcoming?limit=${limit}`);
+
+/**
+ * League standings table (wins, losses, points, etc.)
+ * @param {string} leagueId - The league's MongoDB ID
+ */
+export const getLeagueStandingsRequest = (leagueId) =>
+  API.get(`games/leagues/${leagueId}/standings`);
+
+/** Public standings (no login) — same payload as authenticated route */
+export const getLeagueStandingsPublicRequest = (leagueId) =>
+  API.get(`games/leagues/${leagueId}/standings/public`);
 
 /**
  * Update the score for a specific game

@@ -10,6 +10,7 @@ import {
   getGamesByLeagueIdRequest,
   generateScheduleRequest,
   getUpcomingGamesRequest,
+  getLeagueStandingsRequest,
   updateGameScoreRequest,
   updateGameDetailsRequest,
   clearScheduleRequest,
@@ -26,6 +27,7 @@ export const useGameStore = create((set, get) => ({
   games: [], // All games for current league
   upcomingGames: [], // Filtered upcoming games
   liveGames: [], // Live games for landing page
+  leagueStandings: [], // Last fetched standings rows for current league context
   isLoading: false, // Loading state for async operations
   error: null, // Error message if any operation fails
 
@@ -110,6 +112,24 @@ export const useGameStore = create((set, get) => ({
         error: message,
       });
 
+      throw new Error(message);
+    }
+  },
+
+  /**
+   * Fetch computed league standings (rank, GP, W-D-L, GF-GA-GD, points).
+   * Does not toggle global isLoading (safe to call alongside getGamesByLeagueId).
+   */
+  getLeagueStandings: async (leagueId) => {
+    try {
+      const response = await getLeagueStandingsRequest(leagueId);
+      const standings = response.data.standings || [];
+      set({ leagueStandings: standings, error: null });
+      return response.data;
+    } catch (error) {
+      const message =
+        error.response?.data?.message || "Failed to fetch standings";
+      set({ leagueStandings: [], error: message });
       throw new Error(message);
     }
   },
